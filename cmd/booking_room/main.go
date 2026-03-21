@@ -1,26 +1,46 @@
 package main
 
 import (
+	"context"
 	"log"
-	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/app"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/lib/logger"
+	"go.uber.org/zap"
 )
 
 func main() {
 	cfg := config.MustLoad()
-	logger, err := logger.New(logger.Env(cfg.Env))
+
+	loggr, err := logger.New(logger.Env(cfg.Env))
 	if err != nil {
-		log.Fatalf("faild init logger: %s", err.Error())
+		log.Fatalf("failed init to logger: %s", err.Error())
 	}
-	application, err := app.New(cfg, logger)
+
+	application, err := app.New(cfg, loggr)
 	if err != nil {
-		os.Exit(1)
+		loggr.Fatal("failed to init app", zap.Error(err))
 	}
-	if err := application.Run(); err != nil {
-		os.Exit(1)
+
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	if err := application.Run(ctx); err != nil {
+		loggr.Info("application terminated with error")
+	} else {
+		loggr.Debug("application terminated by OS signal")
 	}
-	// TODO: graceful shutdown
+
+	ctx, cancel = context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := application.Stop(ctx); err != nil {
+		loggr.Error("application stop failed", zap.Error(err))
+	}
+
+	loggr.Info("application stopped")
 }

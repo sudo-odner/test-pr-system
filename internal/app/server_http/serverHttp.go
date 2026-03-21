@@ -2,6 +2,7 @@ package serverHttp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -30,6 +31,9 @@ func (sh *ServerHttp) Addr() string {
 func (sh *ServerHttp) Run() error {
 	const op = "app.serverHttp.Run"
 	if err := sh.Server.ListenAndServe(); err != nil {
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
