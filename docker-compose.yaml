@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+    ports:
+      - "8030:8030"
+    depends_on:
+      - postgres
+    environment:
+      CONFIG_PATH: ${CONFIG_PATH:-./config/local.yaml}
+      DB_PASSWORD: ${PG_PASSWORD:-db_booking_room_sectet}
+      JWT_SECRET: ${JWT_SECRET:-jwt_secret}
+
+  postgres:
+    image: postgres:15
+    container_name: db_booking_room
+    environment:
+      POSTGRES_USER: db_booking_room_user
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-db_booking_room_sectet}
+      POSTGRES_DB: db_booking_room
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_booking_room_data:/var/lib/postgresql/data
+
+volumes:
+  db_booking_room_data:
