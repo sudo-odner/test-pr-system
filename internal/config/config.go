@@ -44,6 +44,10 @@ type ServerHttpConfig struct {
 	IdleTimeout time.Duration `yaml:"idle_timeout" env:"SH_IDLE_TIMEOUT" env-default:"60s"`
 }
 
+func (c *ServerHttpConfig) Addr() string {
+	return fmt.Sprintf("%s:%s", c.Host, c.Port)
+}
+
 func MustLoad() *Config {
 	if err := godotenv.Load(); err != nil {
 		log.Fatalf("faild load .env file: %s", err.Error())
