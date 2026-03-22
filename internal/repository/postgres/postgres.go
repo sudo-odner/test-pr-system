@@ -7,11 +7,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type storage struct {
+type Storage struct {
 	pool *pgxpool.Pool
 }
 
-func New(ctx context.Context, dsn string) (*storage, error) {
+func New(ctx context.Context, dsn string) (*Storage, error) {
 	const op = "repository.postgres.New"
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -22,11 +22,11 @@ func New(ctx context.Context, dsn string) (*storage, error) {
 		return nil, fmt.Errorf("%s: ping failed: %w", op, err)
 	}
 
-	return &storage{
+	return &Storage{
 		pool: pool,
 	}, nil
 }
 
-func Close(ctx context.Context, storage *storage) {
+func (s *Storage) Close(ctx context.Context, storage *Storage) {
 	storage.pool.Close()
 }
