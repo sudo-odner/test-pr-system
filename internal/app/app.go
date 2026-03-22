@@ -7,6 +7,7 @@ import (
 
 	serverHttp "github.com/avito-internships/test-backend-1-sudo-odner/internal/app/server_http"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
+	"github.com/avito-internships/test-backend-1-sudo-odner/internal/http/middleware"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/repository/postgres"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -28,8 +29,11 @@ func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 	}
 	// TODO: usecase
 	// TODO: middleware
+	logMW := middleware.LoggerMiddleware(log)
+	authMW := middleware.AuthMiddleware(cfg.TokenConfig, log)
+
 	// TODO: router
-	router := chi.NewRouter()
+	router := chi.NewRouter().With(logMW)
 	router.Route("/", func(r chi.Router) {
 		r.Get("/_info", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
