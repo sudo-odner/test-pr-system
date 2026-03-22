@@ -14,6 +14,7 @@ type Config struct {
 	Env              string           `yaml:"env" env:"ENV" env-required:"true"`
 	PostgreConfig    PostgreConfig    `yaml:"psql"`
 	ServerHttpConfig ServerHttpConfig `yaml:"http_server"`
+	TokenConfig      TokenConfig      `yaml:"jwt"`
 }
 
 type PostgreConfig struct {
@@ -46,6 +47,13 @@ type ServerHttpConfig struct {
 
 func (c *ServerHttpConfig) Addr() string {
 	return fmt.Sprintf("%s:%s", c.Host, c.Port)
+}
+
+type TokenConfig struct {
+	AccessTokenTTL  time.Duration `yaml:"access_token_ttl" env-default:"15m"`
+	RefreshTokenTTL time.Duration `yaml:"refresh_token_ttl" env-default:"43200m"`
+	AccessSecret    []byte        `env:"ACCESS_SECRET" env-default:"secret"`
+	RefreshSecret   []byte        `env:"REFRESH_SECRET" env-default:"secret"`
 }
 
 func MustLoad() *Config {

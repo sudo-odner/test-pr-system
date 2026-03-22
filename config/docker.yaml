@@ -12,3 +12,7 @@ http_server:
   port: "8080"
   timeout: 10s
   idle_timeout: 60s
+
+jwt:
+  access_token_ttl: 15m
+  refresh_token_ttl: 43200m
