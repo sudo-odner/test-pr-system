@@ -22,7 +22,7 @@ func (s *Storage) GetUserByEmail(ctx context.Context, email string) (domain.User
 	return domain.User{}, nil
 }
 
-func (s *Storage) GetPassowrdByID(ctx context.Context, id uuid.UUID) (string, error) {
+func (s *Storage) GetPasswordByID(ctx context.Context, id uuid.UUID) (string, error) {
 	const op = "repository.postgres.GetPasswordByID"
 	return "", nil
 }

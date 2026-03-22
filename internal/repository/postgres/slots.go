@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *Storage) CreateSlotsButch(ctx context.Context, newSlots []domain.CreateSlot) ([]domain.Slot, error) {
-	const op = "repository.postgres.CreateSlotsButch"
+func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.CreateSlot) ([]domain.Slot, error) {
+	const op = "repository.postgres.CreateSlotsBatch"
 	return nil, nil
 }
 

@@ -8,7 +8,7 @@ import (
 )
 
 func (s *Storage) CreateBooking(ctx context.Context, b domain.CreateBooking) (domain.Booking, error) {
-	const op = "repository.postgres.GetAllBooking"
+	const op = "repository.postgres.CreateBooking"
 	return domain.Booking{}, nil
 }
 
@@ -23,6 +23,6 @@ func (s *Storage) GetBookingByUserID(ctx context.Context, userID uuid.UUID) ([]d
 }
 
 func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) error {
-	const op = "repository.postgres.CancelBooking"
+	const op = "repository.postgres.CancelBookingByID"
 	return nil
 }
