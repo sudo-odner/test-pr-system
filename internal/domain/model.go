@@ -6,18 +6,18 @@ import (
 	"github.com/google/uuid"
 )
 
-type roleType string
+type RoleType string
 
 const (
-	AdminType roleType = "admin"
-	UserType  roleType = "user"
+	AdminType RoleType = "admin"
+	UserType  RoleType = "user"
 )
 
-type statusType string
+type StatusType string
 
 const (
-	Active    statusType = "active"
-	Cancelled statusType = "cancelled"
+	Active    StatusType = "active"
+	Cancelled StatusType = "cancelled"
 )
 
 // User models
