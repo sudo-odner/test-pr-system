@@ -24,14 +24,14 @@ const (
 type User struct {
 	ID        uuid.UUID
 	Email     string
-	Role      roleType
+	Role      RoleType
 	CreatedAt time.Time
 }
 
 type CreateUser struct {
 	Email     string
 	Password  string
-	Role      roleType
+	Role      RoleType
 	CreatedAt time.Time
 }
 
@@ -40,7 +40,7 @@ type Booking struct {
 	ID             uuid.UUID
 	SlotID         uuid.UUID
 	UserID         uuid.UUID
-	Status         statusType
+	Status         StatusType
 	ConferenceLink string
 	CreatedAt      time.Time
 }
