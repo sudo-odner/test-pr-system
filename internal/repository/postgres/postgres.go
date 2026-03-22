@@ -27,6 +27,6 @@ func New(ctx context.Context, dsn string) (*Storage, error) {
 	}, nil
 }
 
-func (s *Storage) Close(ctx context.Context, storage *Storage) {
-	storage.pool.Close()
+func (s *Storage) Close() {
+	s.pool.Close()
 }
