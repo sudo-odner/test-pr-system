@@ -7,6 +7,7 @@ import (
 
 	serverHttp "github.com/avito-internships/test-backend-1-sudo-odner/internal/app/server_http"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
+	"github.com/avito-internships/test-backend-1-sudo-odner/internal/repository/postgres"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
@@ -18,7 +19,13 @@ type App struct {
 }
 
 func New(cfg *config.Config, log *zap.Logger) (*App, error) {
+	const op = "app.New"
 	// TODO: DB
+	db, err := postgres.New(context.Background(), cfg.PostgreConfig.DSN())
+	if err != nil {
+		log.Debug("failed to init postgres", zap.Error(err))
+		return nil, err
+	}
 	// TODO: usecase
 	// TODO: middleware
 	// TODO: router
