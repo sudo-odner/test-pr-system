@@ -8,31 +8,31 @@ import (
 
 type roleType string
 
-var (
-	AdminType roleType
-	UserType  roleType
+const (
+	AdminType roleType = "admin"
+	UserType  roleType = "user"
 )
 
 type statusType string
 
-var (
-	Active    = "active"
-	Cancelled = "cencelled"
+const (
+	Active    statusType = "active"
+	Cancelled statusType = "cancelled"
 )
 
 // User models
 type User struct {
-	ID       uuid.UUID
-	Email    string
-	Role     roleType
-	CreateAt time.Time
+	ID        uuid.UUID
+	Email     string
+	Role      roleType
+	CreatedAt time.Time
 }
 
 type CreateUser struct {
-	Email    string
-	Passowrd string
-	Role     roleType
-	CreateAt time.Time
+	Email     string
+	Passowrd  string
+	Role      roleType
+	CreatedAt time.Time
 }
 
 // Bookings models
@@ -42,7 +42,7 @@ type Booking struct {
 	UserID         uuid.UUID
 	Status         statusType
 	ConferenceLink string
-	CreateAt       time.Time
+	CreatedAt      time.Time
 }
 
 type CreateBooking struct {
@@ -56,16 +56,16 @@ type Schedules struct {
 	ID         uuid.UUID
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
-	StartTime  time.Time
-	EndTime    time.Time
-	CreateAt   time.Time
+	StartTime  string
+	EndTime    string
+	CreatedAt  time.Time
 }
 
 type CreateSchedules struct {
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
-	StartTime  time.Time
-	EndTime    time.Time
+	StartTime  string
+	EndTime    string
 }
 
 // Rooms models
@@ -74,7 +74,7 @@ type Room struct {
 	Name        string
 	Description string
 	Capacity    int
-	CreateAt    time.Time
+	CreatedAt   time.Time
 }
 
 type CreateRoom struct {
@@ -85,10 +85,11 @@ type CreateRoom struct {
 
 // Slots models
 type Slot struct {
-	ID      uuid.UUID
-	RoomID  uuid.UUID
-	StartAt time.Time
-	EndTime time.Time
+	ID       uuid.UUID
+	RoomID   uuid.UUID
+	StartAt  time.Time
+	EndTime  time.Time
+	IsBooked bool
 }
 
 type CreateSlot struct {
