@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS rooms (
 CREATE TABLE IF NOT EXISTS schedules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     room_id UUID NOT NULL UNIQUE REFERENCES rooms(id) ON DELETE CASCADE,
-    days_of_week INTEGER[] NOT NULL,
+    days_of_week SMALLINT[] NOT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
