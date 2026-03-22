@@ -67,3 +67,18 @@ type CreateSchedules struct {
 	StartTime  time.Time
 	EndTime    time.Time
 }
+
+// Rooms models
+type Room struct {
+	ID          uuid.UUID
+	Name        string
+	Description string
+	Capacity    int
+	CreateAt    time.Time
+}
+
+type CreateRoom struct {
+	Name        string
+	Description string
+	Capacity    int
+}
