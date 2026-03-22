@@ -82,3 +82,17 @@ type CreateRoom struct {
 	Description string
 	Capacity    int
 }
+
+// Slots models
+type Slot struct {
+	ID      uuid.UUID
+	RoomID  uuid.UUID
+	StartAt time.Time
+	EndTime time.Time
+}
+
+type CreateSlot struct {
+	RoomID  uuid.UUID
+	StartAt time.Time
+	EndTime time.Time
+}
