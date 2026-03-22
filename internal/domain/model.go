@@ -1,4 +1,4 @@
-package domian
+package domain
 
 import (
 	"time"
@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// User models
 type roleType string
 
 var (
@@ -14,6 +13,14 @@ var (
 	UserType  roleType
 )
 
+type statusType string
+
+var (
+	Active    = "active"
+	Cancelled = "cencelled"
+)
+
+// User models
 type User struct {
 	ID       uuid.UUID
 	Email    string
@@ -26,4 +33,20 @@ type CreateUser struct {
 	Passowrd string
 	Role     roleType
 	CreateAt time.Time
+}
+
+// Bookings models
+type Booking struct {
+	ID             uuid.UUID
+	SlotID         uuid.UUID
+	UserID         uuid.UUID
+	Status         statusType
+	ConferenceLink string
+	CreateAt       time.Time
+}
+
+type CreateBooking struct {
+	SlotID         uuid.UUID
+	UserID         uuid.UUID
+	ConferenceLink string
 }
