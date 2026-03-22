@@ -50,3 +50,20 @@ type CreateBooking struct {
 	UserID         uuid.UUID
 	ConferenceLink string
 }
+
+// Schedules models
+type Schedules struct {
+	ID         uuid.UUID
+	RoomID     uuid.UUID
+	DaysOfWeek []int16
+	StartTime  time.Time
+	EndTime    time.Time
+	CreateAt   time.Time
+}
+
+type CreateSchedules struct {
+	RoomID     uuid.UUID
+	DaysOfWeek []int16
+	StartTime  time.Time
+	EndTime    time.Time
+}
