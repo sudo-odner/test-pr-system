@@ -7,11 +7,11 @@ import (
 )
 
 func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (domain.Room, error) {
-	const op = "repoository.psotgres.CreateRoom"
+	const op = "repository.postgres.CreateRoom"
 	return domain.Room{}, nil
 }
 
 func (s *Storage) GetListRoom(ctx context.Context) ([]domain.Room, error) {
-	const op = "repoository.psotgres.GetListRoom"
+	const op = "repository.postgres.GetListRoom"
 	return nil, nil
 }

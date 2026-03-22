@@ -30,7 +30,7 @@ type User struct {
 
 type CreateUser struct {
 	Email     string
-	Passowrd  string
+	Password  string
 	Role      roleType
 	CreatedAt time.Time
 }
