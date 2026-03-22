@@ -22,7 +22,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 				w.WriteHeader(http.StatusUnauthorized)
 				json.NewEncoder(w).Encode(handler.ErrorResponse{
 					Error: handler.ErrorDetail{
-						Code:    domain.CodeInvalidRequest,
+						Code:    handler.CodeInvalidRequest,
 						Message: "invalid request",
 					},
 				})
@@ -35,7 +35,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 				w.WriteHeader(http.StatusBadRequest)
 				json.NewEncoder(w).Encode(handler.ErrorResponse{
 					Error: handler.ErrorDetail{
-						Code:    domain.CodeInvalidRequest,
+						Code:    handler.CodeInvalidRequest,
 						Message: "invalid request",
 					},
 				})
@@ -49,7 +49,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 					w.WriteHeader(http.StatusUnauthorized)
 					json.NewEncoder(w).Encode(handler.ErrorResponse{
 						Error: handler.ErrorDetail{
-							Code:    domain.CodeInvalidRequest,
+							Code:    handler.CodeInvalidRequest,
 							Message: "invalid request",
 						},
 					})
@@ -58,7 +58,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 				w.WriteHeader(http.StatusInternalServerError)
 				json.NewEncoder(w).Encode(handler.ErrorResponse{
 					Error: handler.ErrorDetail{
-						Code:    domain.CodeInternalError,
+						Code:    handler.CodeInternalError,
 						Message: "internal server error",
 					},
 				})
