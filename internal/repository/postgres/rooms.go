@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (user *domain.Room, err error) {
+func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (room *domain.Room, err error) {
 	const op = "repository.postgres.CreateRoom"
 
 	tx, err := s.pool.Begin(ctx)
@@ -32,12 +32,12 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (us
 		return nil, fmt.Errorf("%s: failed uuid.NewV7: %w", op, err)
 	}
 
-	var returnCreateAt time.Time
+	var returnCreatedAt time.Time
 	err = tx.QueryRow(ctx, `
-		INSERT INTO rooms(id, name, description, capacity, create_at)
-		VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP)
+		INSERT INTO rooms(id, name, description, capacity)
+		VALUES($1, $2, $3, $4)
 		RETURNING created_at;
-	`, newRoom.Name, newRoom.Description, newRoom.Capacity).Scan(&returnCreateAt)
+	`, roomID, newRoom.Name, newRoom.Description, newRoom.Capacity).Scan(&returnCreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -47,7 +47,7 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (us
 		Name:        newRoom.Name,
 		Description: newRoom.Description,
 		Capacity:    newRoom.Capacity,
-		CreatedAt:   returnCreateAt,
+		CreatedAt:   returnCreatedAt,
 	}, nil
 }
 
@@ -55,7 +55,7 @@ func (s *Storage) GetListRoom(ctx context.Context) ([]domain.Room, error) {
 	const op = "repository.postgres.GetListRoom"
 
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, name, desciption, capacity, create_at FROM rooms
+		SELECT id, name, description, capacity, created_at FROM rooms
 		ORDER BY created_at DESC;
 	`)
 	if err != nil {
