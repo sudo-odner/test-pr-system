@@ -2,11 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (s *Storage) CreateUser(ctx context.Context, newUser domain.CreateUser) (user *domain.User, err error) {
@@ -34,11 +37,15 @@ func (s *Storage) CreateUser(ctx context.Context, newUser domain.CreateUser) (us
 
 	var returnCreateAt time.Time
 	err = tx.QueryRow(ctx, `
-		INSERT INTO users(id, email, password_hash, role, create_at)
-		VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP())
-		RETURNING create_at;
+		INSERT INTO users(id, email, password_hash, role)
+		VALUES($1, $2, $3, $4)
+		RETURNING created_at;
 	`, userID, newUser.Email, newUser.Password, newUser.Role).Scan(&returnCreateAt)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, domain.ErrUserAlreadyExists
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -55,10 +62,13 @@ func (s *Storage) GetUserByID(ctx context.Context, id uuid.UUID) (*domain.User, 
 
 	user := domain.User{}
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, email, role, create_at FROM users
+		SELECT id, email, role, created_at FROM users
 		WHERE id = $1;
 	`, id).Scan(&user.ID, &user.Email, &user.Role, &user.CreatedAt)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrUserNotFound
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -70,10 +80,13 @@ func (s *Storage) GetUserByEmail(ctx context.Context, email string) (*domain.Use
 
 	user := domain.User{}
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, email, role, create_at FROM users
+		SELECT id, email, role, created_at FROM users
 		WHERE email = $1;
 	`, email).Scan(&user.ID, &user.Email, &user.Role, &user.CreatedAt)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrUserNotFound
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -89,6 +102,9 @@ func (s *Storage) GetPasswordByID(ctx context.Context, id uuid.UUID) (string, er
 		WHERE id = $1;
 	`, id).Scan(&passwordHash)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", domain.ErrUserNotFound
+		}
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
