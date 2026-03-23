@@ -35,7 +35,7 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (us
 	err = tx.QueryRow(ctx, `
 		INSERT INTO rooms(id, name, description, capacity, create_at)
 		VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP)
-		RETURNINGcreated_at;
+		RETURNING created_at;
 	`, newRoom.Name, newRoom.Description, newRoom.Capacity).Scan(&returnCreateAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -61,6 +61,7 @@ func (s *Storage) GetListRoom(ctx context.Context) (rooms []domain.Room, err err
 	}
 	defer rows.Close()
 
+	rooms = make([]domain.Room, 0)
 	for rows.Next() {
 		var room domain.Room
 		err = rows.Scan(

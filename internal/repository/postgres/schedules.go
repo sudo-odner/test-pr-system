@@ -34,7 +34,7 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 	err = tx.QueryRow(ctx, `
 		INSERT INTO schedules(room_id, days_of_week, start_time, end_time, create_at)
 		VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
-		RETURNING id, create_at;
+		RETURNING created_at;
 	`, newSchedules.RoomID, newSchedules.DaysOfWeek, newSchedules.StartTime, newSchedules.EndTime).Scan(&returnCreateAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -52,14 +52,14 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 
 func (s *Storage) GetSchedulesByRoomID(ctx context.Context, roomID uuid.UUID) (schedules *domain.Schedules, err error) {
 	const op = "repository.postgres.GetSchedulesByRoomID"
-	schedules = &domain.Schedules{}
+	sch := domain.Schedules{}
 	err = s.pool.QueryRow(ctx, `
 		SELECT id, room_id, days_of_week, start_time, end_time, created_at FROM schedules
 		WHERE room_id = $1
-	`, roomID).Scan(&schedules.ID, &schedules.RoomID, &schedules.DaysOfWeek, &schedules.StartTime, &schedules.EndTime, &schedules.CreatedAt)
+	`, roomID).Scan(&sch.ID, &sch.RoomID, &sch.DaysOfWeek, &sch.StartTime, &sch.EndTime, &sch.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return schedules, nil
+	return &sch, nil
 }
