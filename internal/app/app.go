@@ -3,13 +3,12 @@ package app
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	serverHttp "github.com/avito-internships/test-backend-1-sudo-odner/internal/app/server_http"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
+	"github.com/avito-internships/test-backend-1-sudo-odner/internal/http/handler"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/http/middleware"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/repository/postgres"
-	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
 
@@ -28,22 +27,19 @@ func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 		return nil, err
 	}
 	// TODO: usecase
-	// TODO: middleware
+
 	logMW := middleware.LoggerMiddleware(log)
 	authMW := middleware.AuthMiddleware(cfg.TokenConfig, log)
 
-	// TODO: router
-	router := chi.NewRouter().With(logMW)
-	router.Route("/", func(r chi.Router) {
-		r.Get("/_info", func(w http.ResponseWriter, r *http.Request) {
-			w.WriteHeader(http.StatusOK)
-		})
-	})
-
+	// TODO: handler
+	handler := handler.NewRoute(
+		logMW,
+		authMW,
+	)
 	return &App{
 		cfg:        cfg,
 		log:        log,
-		serverHttp: *serverHttp.New(&cfg.ServerHttpConfig, router),
+		serverHttp: *serverHttp.New(&cfg.ServerHttpConfig, handler),
 	}, nil
 }
 
