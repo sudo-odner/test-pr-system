@@ -2,11 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBooking) (booking *domain.Booking, err error) {
@@ -33,11 +36,21 @@ func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBoo
 
 	var returnCreatedAt time.Time
 	err = tx.QueryRow(ctx, `
-		INSERT INTO bookings(id, slot_id, user_id, status, conference_link, created_at)
-		VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
+		INSERT INTO bookings(id, slot_id, user_id, status, conference_link)
+		VALUES ($1, $2, $3, $4, $5)
 		RETURNING created_at;
-	`, bookingID, newBooking.SlotID, newBooking.UserID, domain.Active).Scan(&returnCreatedAt)
+	`, bookingID, newBooking.SlotID, newBooking.UserID, domain.Active, newBooking.ConferenceLink).Scan(&returnCreatedAt)
+
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			if pgErr.Code == "23505" {
+				return nil, domain.ErrSlotAlreadyBooked
+			}
+			if pgErr.Code == "23503" {
+				return nil, domain.ErrSlotNotFound
+			}
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -113,7 +126,7 @@ func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID
 
 	rows, err := s.pool.Query(ctx, `
 		SELECT b.id, b.slot_id, b.user_id, b.status, b.conference_link, b.created_at FROM bookings b
-		LEFT JOIN slots s ON b.slot_id = s.id
+		JOIN slots s ON b.slot_id = s.id
 		WHERE b.user_id = $1
 			AND b.status = $2
 			AND s.start_at >= NOW()
@@ -124,7 +137,7 @@ func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID
 	}
 	defer rows.Close()
 
-	bookings := make([]domain.Booking, 0)
+	var bookings []domain.Booking
 	for rows.Next() {
 		var booking domain.Booking
 		err := rows.Scan(
@@ -166,6 +179,9 @@ func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (*domain.
 		&booking.CreatedAt,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingNotFound
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
