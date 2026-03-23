@@ -29,10 +29,9 @@ type User struct {
 }
 
 type CreateUser struct {
-	Email     string
-	Password  string
-	Role      RoleType
-	CreatedAt time.Time
+	Email    string
+	Password string
+	Role     RoleType
 }
 
 // Bookings models
