@@ -27,20 +27,23 @@ func (s *Storage) CreateUser(ctx context.Context, newUser domain.CreateUser) (us
 		}
 	}()
 
-	row := tx.QueryRow(ctx, `
-		INSERT INTO users(email, password_hash, role, create_at)
-		VALUES($1, $2, $3, CURRENT_TIMESTAMP())
-		RETURNING id, create_at;
-	`, newUser.Email, newUser.Password, newUser.Role)
+	userID, err := uuid.NewV7()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed uuid.NewV7 %w", op, err)
+	}
 
-	var returnID uuid.UUID
 	var returnCreateAt time.Time
-	if err = row.Scan(&returnID, &returnCreateAt); err != nil {
+	err = tx.QueryRow(ctx, `
+		INSERT INTO users(id, email, password_hash, role, create_at)
+		VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP())
+		RETURNING create_at;
+	`, userID, newUser.Email, newUser.Password, newUser.Role).Scan(&returnCreateAt)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return &domain.User{
-		ID:        returnID,
+		ID:        userID,
 		Email:     newUser.Email,
 		Role:      newUser.Role,
 		CreatedAt: returnCreateAt,

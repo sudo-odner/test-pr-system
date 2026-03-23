@@ -25,19 +25,23 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 		}
 	}()
 
-	var returnID uuid.UUID
+	schedulesID, err := uuid.NewV7()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed uuid.NewV7: %w", op, err)
+	}
+
 	var returnCreateAt time.Time
 	err = tx.QueryRow(ctx, `
 		INSERT INTO schedules(room_id, days_of_week, start_time, end_time, create_at)
 		VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
 		RETURNING id, create_at;
-	`, newSchedules.RoomID, newSchedules.DaysOfWeek, newSchedules.StartTime, newSchedules.EndTime).Scan(&returnID, &returnCreateAt)
+	`, newSchedules.RoomID, newSchedules.DaysOfWeek, newSchedules.StartTime, newSchedules.EndTime).Scan(&returnCreateAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return &domain.Schedules{
-		ID:         returnID,
+		ID:         schedulesID,
 		RoomID:     newSchedules.RoomID,
 		DaysOfWeek: newSchedules.DaysOfWeek,
 		StartTime:  newSchedules.StartTime,

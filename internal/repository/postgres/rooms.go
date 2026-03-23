@@ -26,20 +26,23 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (us
 		}
 	}()
 
-	var returnID uuid.UUID
+	roomID, err := uuid.NewV7()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed uuid.NewV7: %w", op, err)
+	}
+
 	var returnCreateAt time.Time
 	err = tx.QueryRow(ctx, `
-		INSERT INTO rooms(name, description, capacity, create_at)
-		VALUES($1, $2, $3, CURRENT_TIMESTAMP)
-		RETURNING id, created_at;
-	`, newRoom.Name, newRoom.Description, newRoom.Capacity).Scan(&returnID, &returnCreateAt)
-
+		INSERT INTO rooms(id, name, description, capacity, create_at)
+		VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP)
+		RETURNINGcreated_at;
+	`, newRoom.Name, newRoom.Description, newRoom.Capacity).Scan(&returnCreateAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return &domain.Room{
-		ID:          returnID,
+		ID:          roomID,
 		Name:        newRoom.Name,
 		Description: newRoom.Description,
 		Capacity:    newRoom.Capacity,
