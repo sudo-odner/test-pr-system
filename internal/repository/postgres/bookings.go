@@ -2,27 +2,169 @@ package postgres
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/domain"
 	"github.com/google/uuid"
 )
 
-func (s *Storage) CreateBooking(ctx context.Context, b domain.CreateBooking) (domain.Booking, error) {
+func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBooking) (booking *domain.Booking, err error) {
 	const op = "repository.postgres.CreateBooking"
-	return domain.Booking{}, nil
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			err = fmt.Errorf("%s: %w", op, err)
+		}
+	}()
+
+	bookingID, err := uuid.NewV7()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed uuid.NewV7: %w", op, err)
+	}
+
+	var returnCreatedAt time.Time
+	err = tx.QueryRow(ctx, `
+		INSERT INTO bookings(id, slot_id, user_id, status, conference_link, created_at)
+		VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
+		RETURNING created_at;
+	`, bookingID, newBooking.SlotID, newBooking.UserID, domain.Active).Scan(&returnCreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &domain.Booking{
+		ID:             bookingID,
+		SlotID:         newBooking.SlotID,
+		UserID:         newBooking.UserID,
+		Status:         domain.Active,
+		ConferenceLink: newBooking.ConferenceLink,
+		CreatedAt:      returnCreatedAt,
+	}, nil
 }
 
-func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) ([]domain.Booking, int, error) {
+func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookings []domain.Booking, total int, err error) {
 	const op = "repository.postgres.GetAllBooking"
-	return []domain.Booking{domain.Booking{}}, 0, nil
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			return
+		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			err = fmt.Errorf("%s: %w", op, err)
+		}
+	}()
+
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM bookings`).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	limit := pageSize
+	offset := (page - 1) * pageSize
+	rows, err := tx.Query(ctx, `
+		SELECT id, slot_id, user_id, status, conference_link, created_at FROM bookings
+		ORDER BY created_at DESC
+		LIMIT $1 OFFSET $2
+	`, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	bookings = make([]domain.Booking, 0)
+	for rows.Next() {
+		var booking domain.Booking
+		err := rows.Scan(
+			&booking.ID,
+			&booking.SlotID,
+			&booking.UserID,
+			&booking.Status,
+			&booking.ConferenceLink,
+			&booking.CreatedAt,
+		)
+		if err != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
+		}
+
+		bookings = append(bookings, booking)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return bookings, total, nil
 }
 
-func (s *Storage) GetBookingByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Booking, error) {
-	const op = "repository.postgres.GetBookingByUserID"
-	return []domain.Booking{domain.Booking{}}, nil
+func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID) (booking []domain.Booking, err error) {
+	const op = "repository.postgres.GetActiveBookingByUserID"
+	rows, err := s.pool.Query(ctx, `
+		SELECT b.id, b.slot_id, b.user_id, b.status, b.conference_link, b.created_at FROM bookings b
+		LEFT JOIN slots s ON b.slot_id = s.id
+		WHERE b.user_id = $1
+			AND b.status = $2
+			AND s.start_at >= NOW()
+		ORDER BY s.start_at ASC;
+	`, userID, domain.Active)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	bookings := make([]domain.Booking, 0)
+	for rows.Next() {
+		var booking domain.Booking
+		err := rows.Scan(
+			&booking.ID,
+			&booking.SlotID,
+			&booking.UserID,
+			&booking.Status,
+			&booking.ConferenceLink,
+			&booking.CreatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		bookings = append(bookings, booking)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return bookings, nil
 }
 
-func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) error {
+func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (booking *domain.Booking, err error) {
 	const op = "repository.postgres.CancelBookingByID"
-	return nil
+
+	var b domain.Booking
+	err = s.pool.QueryRow(ctx, `
+		UPDATE bookings
+		SET status = $1
+		WHERE id = $2
+		RETURNING id, slot_id, user_id, status, conference_link, created_at
+	`, domain.Cancelled, id).Scan(
+		&b.ID,
+		&b.SlotID,
+		&b.UserID,
+		&b.Status,
+		&b.ConferenceLink,
+		&b.CreatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &b, nil
 }
