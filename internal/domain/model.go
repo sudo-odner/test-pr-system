@@ -87,12 +87,12 @@ type Slot struct {
 	ID       uuid.UUID
 	RoomID   uuid.UUID
 	StartAt  time.Time
-	EndTime  time.Time
+	EndAt    time.Time
 	IsBooked bool
 }
 
 type CreateSlot struct {
 	RoomID  uuid.UUID
 	StartAt time.Time
-	EndTime time.Time
+	EndAt   time.Time
 }
