@@ -2,12 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/domain"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.CreateSlot) (slots []domain.Slot, err error) {
@@ -51,6 +53,10 @@ func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.Create
 		pgx.CopyFromRows(rows),
 	)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return nil, domain.ErrRoomNotFound
+		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -62,6 +68,7 @@ func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.
 
 	startOfDay := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
 	endOfDay := startOfDay.Add(24 * time.Hour)
+
 	rows, err := s.pool.Query(ctx, `
 		SELECT s.id, s.room_id, s.start_at, s.end_at FROM slots s
 		WHERE s.room_id = $1
@@ -78,7 +85,7 @@ func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.
 	}
 	defer rows.Close()
 
-	slots := make([]domain.Slot, 0)
+	var slots []domain.Slot
 	for rows.Next() {
 		var slot domain.Slot
 		err = rows.Scan(
@@ -91,10 +98,9 @@ func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		slot.IsBooked = false
-
 		slots = append(slots, slot)
 	}
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
