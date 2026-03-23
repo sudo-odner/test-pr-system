@@ -55,16 +55,16 @@ type Schedules struct {
 	ID         uuid.UUID
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
-	StartTime  string
-	EndTime    string
+	StartTime  time.Time
+	EndTime    time.Time
 	CreatedAt  time.Time
 }
 
 type CreateSchedules struct {
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
-	StartTime  string
-	EndTime    string
+	StartTime  time.Time
+	EndTime    time.Time
 }
 
 // Rooms models
