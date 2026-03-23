@@ -11,6 +11,7 @@ import (
 
 func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.CreateSchedules) (schedules *domain.Schedules, err error) {
 	const op = "repository.postgres.CreateSchedules"
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -50,16 +51,17 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 	}, nil
 }
 
-func (s *Storage) GetSchedulesByRoomID(ctx context.Context, roomID uuid.UUID) (schedules *domain.Schedules, err error) {
+func (s *Storage) GetSchedulesByRoomID(ctx context.Context, roomID uuid.UUID) (*domain.Schedules, error) {
 	const op = "repository.postgres.GetSchedulesByRoomID"
-	sch := domain.Schedules{}
-	err = s.pool.QueryRow(ctx, `
+
+	schedules := domain.Schedules{}
+	err := s.pool.QueryRow(ctx, `
 		SELECT id, room_id, days_of_week, start_time, end_time, created_at FROM schedules
 		WHERE room_id = $1
-	`, roomID).Scan(&sch.ID, &sch.RoomID, &sch.DaysOfWeek, &sch.StartTime, &sch.EndTime, &sch.CreatedAt)
+	`, roomID).Scan(&schedules.ID, &schedules.RoomID, &schedules.DaysOfWeek, &schedules.StartTime, &schedules.EndTime, &schedules.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &sch, nil
+	return &schedules, nil
 }

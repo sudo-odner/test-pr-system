@@ -12,6 +12,7 @@ import (
 
 func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.CreateSlot) (slots []domain.Slot, err error) {
 	const op = "repository.postgres.CreateSlotsBatch"
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -56,8 +57,9 @@ func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.Create
 	return slots, nil
 }
 
-func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.Time) (slots []domain.Slot, err error) {
+func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.Time) ([]domain.Slot, error) {
 	const op = "repository.postgres.GetFreeSlots"
+
 	startOfDay := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
 	endOfDay := startOfDay.Add(24 * time.Hour)
 	rows, err := s.pool.Query(ctx, `
@@ -76,7 +78,7 @@ func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.
 	}
 	defer rows.Close()
 
-	slots = make([]domain.Slot, 0)
+	slots := make([]domain.Slot, 0)
 	for rows.Next() {
 		var slot domain.Slot
 		err = rows.Scan(

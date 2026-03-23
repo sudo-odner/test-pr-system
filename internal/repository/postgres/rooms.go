@@ -11,6 +11,7 @@ import (
 
 func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (user *domain.Room, err error) {
 	const op = "repository.postgres.CreateRoom"
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -50,8 +51,9 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (us
 	}, nil
 }
 
-func (s *Storage) GetListRoom(ctx context.Context) (rooms []domain.Room, err error) {
+func (s *Storage) GetListRoom(ctx context.Context) ([]domain.Room, error) {
 	const op = "repository.postgres.GetListRoom"
+
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, name, desciption, capacity, create_at FROM rooms
 		ORDER BY created_at DESC;
@@ -61,7 +63,7 @@ func (s *Storage) GetListRoom(ctx context.Context) (rooms []domain.Room, err err
 	}
 	defer rows.Close()
 
-	rooms = make([]domain.Room, 0)
+	rooms := make([]domain.Room, 0)
 	for rows.Next() {
 		var room domain.Room
 		err = rows.Scan(
@@ -76,7 +78,7 @@ func (s *Storage) GetListRoom(ctx context.Context) (rooms []domain.Room, err err
 		}
 		rooms = append(rooms, room)
 	}
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: rows error: %w", op, err)
 	}
 

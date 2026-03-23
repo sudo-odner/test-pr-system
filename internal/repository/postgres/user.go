@@ -50,45 +50,47 @@ func (s *Storage) CreateUser(ctx context.Context, newUser domain.CreateUser) (us
 	}, nil
 }
 
-func (s *Storage) GetUserByID(ctx context.Context, id uuid.UUID) (user *domain.User, err error) {
+func (s *Storage) GetUserByID(ctx context.Context, id uuid.UUID) (*domain.User, error) {
 	const op = "repository.postgres.GetUserByID"
-	usr := domain.User{}
-	err = s.pool.QueryRow(ctx, `
+
+	user := domain.User{}
+	err := s.pool.QueryRow(ctx, `
 		SELECT id, email, role, create_at FROM users
 		WHERE id = $1;
-	`, id).Scan(&usr.ID, &usr.Email, &usr.Role, &usr.CreatedAt)
+	`, id).Scan(&user.ID, &user.Email, &user.Role, &user.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &usr, nil
+	return &user, nil
 }
 
-func (s *Storage) GetUserByEmail(ctx context.Context, email string) (user *domain.User, err error) {
+func (s *Storage) GetUserByEmail(ctx context.Context, email string) (*domain.User, error) {
 	const op = "repository.postgres.GetUserByEmail"
-	usr := domain.User{}
-	err = s.pool.QueryRow(ctx, `
+
+	user := domain.User{}
+	err := s.pool.QueryRow(ctx, `
 		SELECT id, email, role, create_at FROM users
 		WHERE email = $1;
-	`, email).Scan(&usr.ID, &usr.Email, &usr.Role, &usr.CreatedAt)
+	`, email).Scan(&user.ID, &user.Email, &user.Role, &user.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &usr, nil
+	return &user, nil
 }
 
-func (s *Storage) GetPasswordByID(ctx context.Context, id uuid.UUID) (passwordHash string, err error) {
+func (s *Storage) GetPasswordByID(ctx context.Context, id uuid.UUID) (string, error) {
 	const op = "repository.postgres.GetPasswordByID"
 
-	var hash string
-	err = s.pool.QueryRow(ctx, `
+	var passwordHash string
+	err := s.pool.QueryRow(ctx, `
 		SELECT password_hash FROM users
 		WHERE id = $1;
-	`, id).Scan(&hash)
+	`, id).Scan(&passwordHash)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
-	return hash, nil
+	return passwordHash, nil
 }

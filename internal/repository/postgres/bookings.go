@@ -11,6 +11,7 @@ import (
 
 func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBooking) (booking *domain.Booking, err error) {
 	const op = "repository.postgres.CreateBooking"
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -52,6 +53,7 @@ func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBoo
 
 func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookings []domain.Booking, total int, err error) {
 	const op = "repository.postgres.GetAllBooking"
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
@@ -106,8 +108,9 @@ func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookin
 	return bookings, total, nil
 }
 
-func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID) (booking []domain.Booking, err error) {
+func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Booking, error) {
 	const op = "repository.postgres.GetActiveBookingByUserID"
+
 	rows, err := s.pool.Query(ctx, `
 		SELECT b.id, b.slot_id, b.user_id, b.status, b.conference_link, b.created_at FROM bookings b
 		LEFT JOIN slots s ON b.slot_id = s.id
@@ -145,26 +148,26 @@ func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID
 	return bookings, nil
 }
 
-func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (booking *domain.Booking, err error) {
+func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (*domain.Booking, error) {
 	const op = "repository.postgres.CancelBookingByID"
 
-	var b domain.Booking
-	err = s.pool.QueryRow(ctx, `
+	var booking domain.Booking
+	err := s.pool.QueryRow(ctx, `
 		UPDATE bookings
 		SET status = $1
 		WHERE id = $2
 		RETURNING id, slot_id, user_id, status, conference_link, created_at
 	`, domain.Cancelled, id).Scan(
-		&b.ID,
-		&b.SlotID,
-		&b.UserID,
-		&b.Status,
-		&b.ConferenceLink,
-		&b.CreatedAt,
+		&booking.ID,
+		&booking.SlotID,
+		&booking.UserID,
+		&booking.Status,
+		&booking.ConferenceLink,
+		&booking.CreatedAt,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &b, nil
+	return &booking, nil
 }
