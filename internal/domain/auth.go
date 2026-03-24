@@ -6,6 +6,11 @@ import (
 	"github.com/google/uuid"
 )
 
+var (
+	DummyAdminUUID = uuid.MustParse("00000000-0000-0000-0000-000000000001")
+	DummyUserUUID  = uuid.MustParse("00000000-0000-0000-0000-000000000002")
+)
+
 type AuthInfo struct {
 	UserID uuid.UUID
 	Role   RoleType

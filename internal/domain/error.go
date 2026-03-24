@@ -7,7 +7,10 @@ var (
 	ErrInvalidToken = errors.New("Invalid token")
 	ErrTokenExpired = errors.New("Expired token")
 
-	ErrNoAccess = errors.New("No access")
+	ErrNoAccess           = errors.New("No access")
+	ErrInvalidRole        = errors.New("Invalid role")
+	ErrIncorrectPassword  = errors.New("Incorrect password")
+	ErrInvalidCredentials = errors.New("Invalid credentials")
 
 	// User errors
 	ErrUserAlreadyExists = errors.New("user already exists")
