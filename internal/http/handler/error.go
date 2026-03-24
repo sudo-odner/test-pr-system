@@ -10,7 +10,6 @@ type ErrorCode string
 
 const (
 	CodeInvalidRequest    ErrorCode = "INVALID_REQUEST"
-	CodeUnauthorized      ErrorCode = "UNAUTHORIZED"
 	CodeNotFound          ErrorCode = "NOT_FOUND"
 	CodeRoomNotFound      ErrorCode = "ROOM_NOT_FOUND"
 	CodeSlotNotFound      ErrorCode = "SLOT_NOT_FOUND"
