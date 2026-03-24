@@ -50,6 +50,12 @@ type CreateBooking struct {
 	ConferenceLink string
 }
 
+type BookingPagination struct {
+	Page     int
+	PageSize int
+	Total    int
+}
+
 // Schedules models
 type Schedules struct {
 	ID         uuid.UUID
