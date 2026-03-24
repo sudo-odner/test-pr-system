@@ -31,7 +31,7 @@ type BookingUsecase struct {
 	bookingR BookingRepository
 }
 
-func New(log *zap.Logger, bookingR BookingRepository, confService ConferenceService) *BookingUsecase {
+func New(log *zap.Logger, bookingR BookingRepository) *BookingUsecase {
 	return &BookingUsecase{
 		log:      log,
 		bookingR: bookingR,
