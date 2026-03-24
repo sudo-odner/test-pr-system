@@ -1,8 +1,6 @@
 package auth
 
-import "github.com/avito-internships/test-backend-1-sudo-odner/internal/domain"
-
-type User struct {
+type newUser struct {
 	ID        string `json:"id"`
 	Email     string `json:"email"`
 	Role      string `json:"role"`
@@ -10,31 +8,31 @@ type User struct {
 }
 
 // Register
-type RegistrReq struct {
-	Email    string          `json:"email"`
-	Password string          `json:"password"`
-	Role     domain.RoleType `json:"role"`
+type registerReq struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Role     string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type RegistrResp struct {
-	User User `json:"user"`
+type registerResp struct {
+	User newUser `json:"user"`
 }
 
 // Login
-type LoginReq struct {
+type loginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-type LoginResp struct {
+type loginResp struct {
 	Token string `json:"token"`
 }
 
 // DummyLogin
-type DummyLoginReq struct {
-	Role domain.RoleType `json:"role"`
+type dummyLoginReq struct {
+	Role string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type DummyLoginResp struct {
+type dummyLoginResp struct {
 	Token string `json:"token"`
 }
