@@ -110,3 +110,22 @@ func (s *Storage) GetPasswordByID(ctx context.Context, id uuid.UUID) (string, er
 
 	return passwordHash, nil
 }
+
+func (s *Storage) GetUserByEmailWithPassword(ctx context.Context, email string) (*domain.User, string, error) {
+	const op = "repository.postgres.GetUserByEmailWithPassword"
+
+	user := domain.User{}
+	var hash string
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, email, role, password_hash, created_at FROM users
+		WHERE email = $1;
+	`, email).Scan(&user.ID, &user.Email, &user.Role, &hash, &user.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, "", domain.ErrUserNotFound
+		}
+		return nil, "", fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &user, hash, nil
+}
