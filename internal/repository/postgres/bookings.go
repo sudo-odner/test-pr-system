@@ -25,7 +25,7 @@ func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBoo
 			return
 		}
 		if commitErr := tx.Commit(ctx); commitErr != nil {
-			err = fmt.Errorf("%s: %w", op, err)
+			err = fmt.Errorf("%s: %w", op, commitErr)
 		}
 	}()
 
@@ -64,12 +64,38 @@ func (s *Storage) CreateBooking(ctx context.Context, newBooking domain.CreateBoo
 	}, nil
 }
 
-func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookings []domain.Booking, total int, err error) {
-	const op = "repository.postgres.GetAllBooking"
+func (s *Storage) GetBookingByID(ctx context.Context, id uuid.UUID) (*domain.Booking, error) {
+	const op = "repository.postgres.GetBookingByID"
+
+	var booking domain.Booking
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, slot_id, user_id, status, conference_link, created_at
+		FROM bookings
+		WHERE id = $1
+	`, id).Scan(
+		&booking.ID,
+		&booking.SlotID,
+		&booking.UserID,
+		&booking.Status,
+		&booking.ConferenceLink,
+		&booking.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingNotFound
+		}
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &booking, nil
+}
+
+func (s *Storage) GetAllBookings(ctx context.Context, page, pageSize int) (bookings []domain.Booking, pagination *domain.BookingPagination, err error) {
+	const op = "repository.postgres.GetAllBookings"
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer func() {
 		if err != nil {
@@ -77,12 +103,13 @@ func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookin
 			return
 		}
 		if commitErr := tx.Commit(ctx); commitErr != nil {
-			err = fmt.Errorf("%s: %w", op, err)
+			err = fmt.Errorf("%s: %w", op, commitErr)
 		}
 	}()
 
+	var total int
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM bookings`).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	limit := pageSize
@@ -93,7 +120,7 @@ func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookin
 		LIMIT $1 OFFSET $2
 	`, limit, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -109,16 +136,20 @@ func (s *Storage) GetAllBooking(ctx context.Context, page, pageSize int) (bookin
 			&booking.CreatedAt,
 		)
 		if err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", op, err)
+			return nil, nil, fmt.Errorf("%s: %w", op, err)
 		}
 
 		bookings = append(bookings, booking)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return bookings, total, nil
+	return bookings, &domain.BookingPagination{
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+	}, nil
 }
 
 func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Booking, error) {
@@ -161,8 +192,8 @@ func (s *Storage) GetActiveBookingByUserID(ctx context.Context, userID uuid.UUID
 	return bookings, nil
 }
 
-func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (*domain.Booking, error) {
-	const op = "repository.postgres.CancelBookingByID"
+func (s *Storage) UpdateBookingStatus(ctx context.Context, id uuid.UUID, status domain.StatusType) (*domain.Booking, error) {
+	const op = "repository.postgres.UpdateBookingStatus"
 
 	var booking domain.Booking
 	err := s.pool.QueryRow(ctx, `
@@ -170,7 +201,7 @@ func (s *Storage) CancelBookingByID(ctx context.Context, id uuid.UUID) (*domain.
 		SET status = $1
 		WHERE id = $2
 		RETURNING id, slot_id, user_id, status, conference_link, created_at
-	`, domain.Cancelled, id).Scan(
+	`, status, id).Scan(
 		&booking.ID,
 		&booking.SlotID,
 		&booking.UserID,

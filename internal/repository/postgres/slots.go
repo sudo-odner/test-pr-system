@@ -25,7 +25,7 @@ func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.Create
 			return
 		}
 		if commitErr := tx.Commit(ctx); commitErr != nil {
-			err = fmt.Errorf("%s: %w", op, err)
+			err = fmt.Errorf("%s: %w", op, commitErr)
 		}
 	}()
 
@@ -61,6 +61,24 @@ func (s *Storage) CreateSlotsBatch(ctx context.Context, newSlots []domain.Create
 	}
 
 	return slots, nil
+}
+
+func (s *Storage) GetSlotByID(ctx context.Context, id uuid.UUID) (*domain.Slot, error) {
+	const op = "repository.postgres.GetSlotByID"
+
+	var slot domain.Slot
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, room_id, start_at, end_at FROM slots
+		WHERE id = $1;
+	`, id).Scan(&slot.ID, &slot.RoomID, &slot.StartAt, &slot.EndAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrSlotNotFound
+		}
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return &slot, nil
 }
 
 func (s *Storage) GetFreeSlots(ctx context.Context, roomID uuid.UUID, date time.Time) ([]domain.Slot, error) {
