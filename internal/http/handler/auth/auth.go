@@ -15,8 +15,8 @@ import (
 
 type AuthUsecase interface {
 	Login(ctx context.Context, email, passowrd string) (token string, err error)
-	Register(ctx context.Context, newUser domain.CreateUser) (user domain.User, err error)
-	DumpyLogin(ctx context.Context, role string) (token string, err error)
+	Register(ctx context.Context, newUser domain.CreateUser) (user *domain.User, err error)
+	DummyLogin(ctx context.Context, role domain.RoleType) (token string, err error)
 }
 
 type AuthHandler struct {
@@ -31,7 +31,7 @@ func New(log *zap.Logger, authUsecase AuthUsecase) *AuthHandler {
 	}
 }
 
-func (h *AuthHandler) Login(ctx context.Context) http.HandlerFunc {
+func (h *AuthHandler) Login() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req LoginReq
 
@@ -46,8 +46,12 @@ func (h *AuthHandler) Login(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		token, err := h.authUS.Login(ctx, req.Email, req.Password)
+		token, err := h.authUS.Login(r.Context(), req.Email, req.Password)
 		if err != nil {
+			if errors.Is(err, domain.ErrInvalidCredentials) {
+				h.log.Debug("invalid credentials")
+				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+			}
 			if errors.Is(err, domain.ErrUserNotFound) {
 				h.log.Info("user not found")
 				handler.RenderError(w, r, http.StatusUnauthorized, handler.CodeInvalidRequest, "invalid request")
@@ -65,7 +69,7 @@ func (h *AuthHandler) Login(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *AuthHandler) Register(ctx context.Context) http.HandlerFunc {
+func (h *AuthHandler) Register() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req RegisterReq
 
@@ -80,7 +84,7 @@ func (h *AuthHandler) Register(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		user, err := h.authUS.Register(ctx, domain.CreateUser{
+		user, err := h.authUS.Register(r.Context(), domain.CreateUser{
 			Email:    req.Email,
 			Password: req.Password,
 			Role:     domain.RoleType(req.Role),
@@ -108,7 +112,7 @@ func (h *AuthHandler) Register(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *AuthHandler) DummyLogin(ctx context.Context) http.HandlerFunc {
+func (h *AuthHandler) DummyLogin() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req DummyLoginReq
 
@@ -123,8 +127,12 @@ func (h *AuthHandler) DummyLogin(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		token, err := h.authUS.DumpyLogin(ctx, req.Role)
+		token, err := h.authUS.DummyLogin(r.Context(), domain.RoleType(req.Role))
 		if err != nil {
+			if errors.Is(err, domain.ErrInvalidCredentials) {
+				h.log.Debug("invalid credentials")
+				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+			}
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
 			return
