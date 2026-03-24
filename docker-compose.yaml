@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: build/Dockerfile
     ports:
-      - "8030:8030"
+      - "8080:8080"
     depends_on:
       - postgres
     environment:
