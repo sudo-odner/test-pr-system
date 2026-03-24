@@ -57,7 +57,7 @@ type BookingPagination struct {
 }
 
 // Schedules models
-type Schedules struct {
+type Schedule struct {
 	ID         uuid.UUID
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
@@ -66,7 +66,7 @@ type Schedules struct {
 	CreatedAt  time.Time
 }
 
-type CreateSchedules struct {
+type CreateSchedule struct {
 	RoomID     uuid.UUID
 	DaysOfWeek []int16
 	StartTime  time.Time
