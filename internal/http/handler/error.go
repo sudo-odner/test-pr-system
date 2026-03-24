@@ -1,5 +1,11 @@
 package handler
 
+import (
+	"net/http"
+
+	"github.com/go-chi/render"
+)
+
 type ErrorCode string
 
 const (
@@ -22,4 +28,14 @@ type ErrorResponse struct {
 type ErrorDetail struct {
 	Code    ErrorCode `json:"code"`
 	Message string    `json:"message"`
+}
+
+func RenderError(w http.ResponseWriter, r *http.Request, status int, errCode ErrorCode, message string) {
+	render.Status(r, status)
+	render.JSON(w, r, ErrorResponse{
+		Error: ErrorDetail{
+			Code:    errCode,
+			Message: message,
+		},
+	})
 }
