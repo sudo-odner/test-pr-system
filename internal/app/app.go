@@ -7,8 +7,14 @@ import (
 
 	serverHttp "github.com/avito-internships/test-backend-1-sudo-odner/internal/app/server_http"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
+	authHandler "github.com/avito-internships/test-backend-1-sudo-odner/internal/http/handler/auth"
+	bookingHandler "github.com/avito-internships/test-backend-1-sudo-odner/internal/http/handler/booking"
+	roomHandler "github.com/avito-internships/test-backend-1-sudo-odner/internal/http/handler/rooms"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/http/middleware"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/repository/postgres"
+	authUsecase "github.com/avito-internships/test-backend-1-sudo-odner/internal/usecase/auth"
+	bookingUsecase "github.com/avito-internships/test-backend-1-sudo-odner/internal/usecase/booking"
+	roomUsecase "github.com/avito-internships/test-backend-1-sudo-odner/internal/usecase/room"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
@@ -22,19 +28,23 @@ type App struct {
 func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 	const op = "app.New"
 
-	db, err := postgres.New(context.Background(), cfg.PostgreConfig.DSN())
+	repo, err := postgres.New(context.Background(), cfg.PostgreConfig.DSN())
 	if err != nil {
 		log.Debug("failed to init postgres", zap.Error(err))
 		return nil, err
 	}
 	// TODO: usecase
+	authUC := authUsecase.New(cfg.TokenConfig, log, repo)
+	roomUC := roomUsecase.New(log, repo)
+	bookingUC := bookingUsecase.New(log, repo)
 
 	logMW := middleware.LoggerMiddleware(log)
 	authMW := middleware.AuthMiddleware(cfg.TokenConfig, log)
 
 	// TODO: handler
-	// authH := auth.New(log, )
-	// bookingH := auth.New(log, )
+	authH := authHandler.New(log, authUC)
+	roomH := roomHandler.New(log, roomUC)
+	bookingH := bookingHandler.New(log, bookingUC)
 
 	router := chi.NewRouter().With(logMW)
 	router.Route("/", func(r chi.Router) {
