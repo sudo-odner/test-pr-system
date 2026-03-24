@@ -35,7 +35,7 @@ func New(log *zap.Logger, bookingUC BookingUsecase) *BookingHandler {
 	}
 }
 
-func (h *BookingHandler) BookingsCreate(ctx context.Context) http.HandlerFunc {
+func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
 		if !ok {
@@ -67,7 +67,7 @@ func (h *BookingHandler) BookingsCreate(ctx context.Context) http.HandlerFunc {
 			handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
 		}
 
-		booking, err := h.bookingUC.CreateBooking(ctx, slotID, authInfo.UserID, req.CreateConferenceLink)
+		booking, err := h.bookingUC.CreateBooking(r.Context(), slotID, authInfo.UserID, req.CreateConferenceLink)
 		if err != nil {
 			if errors.Is(err, domain.ErrSlotAlreadyBooked) {
 				h.log.Debug("slot is already booking")
@@ -102,7 +102,7 @@ func (h *BookingHandler) BookingsCreate(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *BookingHandler) BookingsList(ctx context.Context) http.HandlerFunc {
+func (h *BookingHandler) BookingsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
 		if !ok {
@@ -138,7 +138,7 @@ func (h *BookingHandler) BookingsList(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		bs, pg, err := h.bookingUC.GetAllBookings(ctx, page, pageSize)
+		bs, pg, err := h.bookingUC.GetAllBookings(r.Context(), page, pageSize)
 		if err != nil {
 			if errors.Is(err, domain.ErrInvalidParameters) {
 				h.log.Debug("invalid query param", zap.Error(err))
@@ -172,7 +172,7 @@ func (h *BookingHandler) BookingsList(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *BookingHandler) BookingsMy(ctx context.Context) http.HandlerFunc {
+func (h *BookingHandler) BookingsMy() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
 		if !ok {
@@ -186,7 +186,7 @@ func (h *BookingHandler) BookingsMy(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		bs, err := h.bookingUC.GetActiveUserBooking(ctx, authInfo.UserID)
+		bs, err := h.bookingUC.GetActiveUserBooking(r.Context(), authInfo.UserID)
 		if err != nil {
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
@@ -211,7 +211,7 @@ func (h *BookingHandler) BookingsMy(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *BookingHandler) BookingsIDCancel(ctx context.Context) http.HandlerFunc {
+func (h *BookingHandler) BookingsIDCancel() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
 		if !ok {
@@ -237,7 +237,7 @@ func (h *BookingHandler) BookingsIDCancel(ctx context.Context) http.HandlerFunc 
 			handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
 		}
 
-		b, err := h.bookingUC.CancelBooking(ctx, authInfo.UserID, bookingID)
+		b, err := h.bookingUC.CancelBooking(r.Context(), authInfo.UserID, bookingID)
 		if err != nil {
 			if errors.Is(err, domain.ErrBookingNotFound) {
 				h.log.Debug("booking not found")

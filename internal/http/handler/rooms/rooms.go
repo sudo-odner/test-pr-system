@@ -19,7 +19,7 @@ import (
 type RoomsUsecase interface {
 	CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (*domain.Room, error)
 	GetAllRooms(ctx context.Context) ([]domain.Room, error)
-	CreateScheduleRoom(ctx context.Context, newScheduler domain.CreateSchedules) (*domain.Schedules, error)
+	CreateScheduleRoom(ctx context.Context, newScheduler domain.CreateSchedule) (*domain.Schedule, error)
 	GetActiveRoomSlots(ctx context.Context, roomID uuid.UUID, date time.Time) ([]domain.Slot, error)
 }
 
@@ -35,9 +35,9 @@ func New(log *zap.Logger, roomsUC RoomsUsecase) *RoomsHandler {
 	}
 }
 
-func (h *RoomsHandler) RoomsList(ctx context.Context) http.HandlerFunc {
+func (h *RoomsHandler) RoomsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ros, err := h.roomsUC.GetAllRooms(ctx)
+		ros, err := h.roomsUC.GetAllRooms(r.Context())
 		if err != nil {
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
@@ -62,7 +62,7 @@ func (h *RoomsHandler) RoomsList(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *RoomsHandler) RoomsCreate(ctx context.Context) http.HandlerFunc {
+func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req RoomsCreateReq
 
@@ -77,7 +77,7 @@ func (h *RoomsHandler) RoomsCreate(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		room, err := h.roomsUC.CreateRoom(ctx, domain.CreateRoom{
+		room, err := h.roomsUC.CreateRoom(r.Context(), domain.CreateRoom{
 			Name:        req.Name,
 			Description: req.Description,
 			Capacity:    req.Capacity,
@@ -101,7 +101,7 @@ func (h *RoomsHandler) RoomsCreate(ctx context.Context) http.HandlerFunc {
 	}
 }
 
-func (h *RoomsHandler) RoomsScheduleCreate(ctx context.Context) http.HandlerFunc {
+func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		roomIDStr := chi.URLParam(r, "roomId")
 		if roomIDStr == "" {
@@ -143,7 +143,7 @@ func (h *RoomsHandler) RoomsScheduleCreate(ctx context.Context) http.HandlerFunc
 			return
 		}
 
-		schedule, err := h.roomsUC.CreateScheduleRoom(ctx, domain.CreateSchedules{
+		schedule, err := h.roomsUC.CreateScheduleRoom(r.Context(), domain.CreateSchedule{
 			RoomID:     roomID,
 			DaysOfWeek: req.DaysOfWeek,
 			StartTime:  startTime,
@@ -177,7 +177,7 @@ func (h *RoomsHandler) RoomsScheduleCreate(ctx context.Context) http.HandlerFunc
 	}
 }
 
-func (h *RoomsHandler) RoomsSlotsList(ctx context.Context) http.HandlerFunc {
+func (h *RoomsHandler) RoomsSlotsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		queryDateSrt := r.URL.Query().Get("date")
 		if queryDateSrt == "" {
@@ -205,7 +205,7 @@ func (h *RoomsHandler) RoomsSlotsList(ctx context.Context) http.HandlerFunc {
 			return
 		}
 
-		ss, err := h.roomsUC.GetActiveRoomSlots(ctx, roomID, date)
+		ss, err := h.roomsUC.GetActiveRoomSlots(r.Context(), roomID, date)
 		if err != nil {
 			if errors.Is(err, domain.ErrRoomNotFound) {
 				h.log.Debug("roomID not found")
