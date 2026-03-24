@@ -62,6 +62,7 @@ func (u *AuthUsecase) Register(ctx context.Context, newUser domain.CreateUser) (
 	user, err = u.authR.CreateUser(ctx, domain.CreateUser{
 		Email:    newUser.Email,
 		Password: passwordHash,
+		Role:     newUser.Role,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

@@ -36,11 +36,12 @@ func (s *Storage) CreateUser(ctx context.Context, newUser domain.CreateUser) (us
 	}
 
 	var returnCreateAt time.Time
+	fmt.Println(1, newUser)
 	err = tx.QueryRow(ctx, `
 		INSERT INTO users(id, email, password_hash, role)
 		VALUES($1, $2, $3, $4)
 		RETURNING created_at;
-	`, userID, newUser.Email, newUser.Password, newUser.Role).Scan(&returnCreateAt)
+	`, userID, newUser.Email, newUser.Password, string(newUser.Role)).Scan(&returnCreateAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {

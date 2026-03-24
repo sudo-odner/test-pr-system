@@ -31,8 +31,8 @@ func LoggerMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 				zap.String("method", r.Method),
 				zap.String("path", r.URL.Path),
 				zap.String("addr", r.RemoteAddr),
-				zap.Int("stauts", ww.statusCode),
-				zap.Duration("duraction", time.Since(start)),
+				zap.Int("status", ww.statusCode),
+				zap.Duration("duration", time.Since(start)),
 			)
 		})
 	}
