@@ -51,8 +51,8 @@ func (s *Storage) CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (ro
 	}, nil
 }
 
-func (s *Storage) GetListRoom(ctx context.Context) ([]domain.Room, error) {
-	const op = "repository.postgres.GetListRoom"
+func (s *Storage) GetAllRooms(ctx context.Context) ([]domain.Room, error) {
+	const op = "repository.postgres.GetAllRooms"
 
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, name, description, capacity, created_at FROM rooms

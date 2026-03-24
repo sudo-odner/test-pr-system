@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.CreateSchedules) (schedules *domain.Schedules, err error) {
-	const op = "repository.postgres.CreateSchedules"
+func (s *Storage) CreateSchedule(ctx context.Context, newSchedules domain.CreateSchedule) (schedules *domain.Schedule, err error) {
+	const op = "repository.postgres.CreateSchedule"
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -54,7 +54,7 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return &domain.Schedules{
+	return &domain.Schedule{
 		ID:         schedulesID,
 		RoomID:     newSchedules.RoomID,
 		DaysOfWeek: newSchedules.DaysOfWeek,
@@ -64,10 +64,10 @@ func (s *Storage) CreateSchedules(ctx context.Context, newSchedules domain.Creat
 	}, nil
 }
 
-func (s *Storage) GetSchedulesByRoomID(ctx context.Context, roomID uuid.UUID) (*domain.Schedules, error) {
-	const op = "repository.postgres.GetSchedulesByRoomID"
+func (s *Storage) GetScheduleByRoomID(ctx context.Context, roomID uuid.UUID) (*domain.Schedule, error) {
+	const op = "repository.postgres.GetScheduleByRoomID"
 
-	var schedules domain.Schedules
+	var schedules domain.Schedule
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, room_id, days_of_week, start_time, end_time, created_at FROM schedules
 		WHERE room_id = $1
