@@ -46,6 +46,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 			if err != nil {
 				w.Header().Set("Content-Type", "application/json")
 				if errors.Is(err, domain.ErrTokenExpired) || errors.Is(err, domain.ErrInvalidToken) {
+					log.Info("token expired or invalid", zap.Error(err))
 					w.WriteHeader(http.StatusUnauthorized)
 					json.NewEncoder(w).Encode(handler.ErrorResponse{
 						Error: handler.ErrorDetail{
@@ -53,6 +54,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 							Message: "invalid request",
 						},
 					})
+					return
 				}
 				log.Info("failed to parce token", zap.Error(err))
 				w.WriteHeader(http.StatusInternalServerError)
@@ -62,6 +64,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 						Message: "internal server error",
 					},
 				})
+				return
 			}
 
 			info := domain.AuthInfo{

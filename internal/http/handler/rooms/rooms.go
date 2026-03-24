@@ -64,6 +64,17 @@ func (h *RoomsHandler) RoomsList() http.HandlerFunc {
 
 func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		authInfo, ok := domain.AuthFromContext(r.Context())
+		if !ok {
+			h.log.Debug("can't get auth form context")
+			handler.RenderError(w, r, http.StatusUnauthorized, handler.CodeInvalidRequest, "invalid request")
+			return
+		}
+		if authInfo.Role != domain.AdminType {
+			h.log.Debug("access denied for this role")
+			handler.RenderError(w, r, http.StatusForbidden, handler.CodeInvalidRequest, "invalid request")
+			return
+		}
 		var req RoomsCreateReq
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -103,6 +114,17 @@ func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 
 func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		authInfo, ok := domain.AuthFromContext(r.Context())
+		if !ok {
+			h.log.Debug("can't get auth form context")
+			handler.RenderError(w, r, http.StatusUnauthorized, handler.CodeInvalidRequest, "invalid request")
+			return
+		}
+		if authInfo.Role != domain.AdminType {
+			h.log.Debug("access denied for this role")
+			handler.RenderError(w, r, http.StatusForbidden, handler.CodeInvalidRequest, "invalid request")
+			return
+		}
 		roomIDStr := chi.URLParam(r, "roomId")
 		if roomIDStr == "" {
 			h.log.Debug("roomID not found")
@@ -156,7 +178,7 @@ func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 				return
 			}
 			if errors.Is(err, domain.ErrScheduleAlreadyExists) {
-				h.log.Debug("scheduler already exists")
+				h.log.Debug("scheduler already exists", zap.Error(err))
 				handler.RenderError(w, r, http.StatusConflict, handler.CodeScheduleExists, "schedule for this room already exists and cannot be changed")
 				return
 			}
