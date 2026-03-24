@@ -1,6 +1,6 @@
 package auth
 
-type newUser struct {
+type User struct {
 	ID        string `json:"id"`
 	Email     string `json:"email"`
 	Role      string `json:"role"`
@@ -8,31 +8,31 @@ type newUser struct {
 }
 
 // Register
-type registerReq struct {
+type RegisterReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Role     string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type registerResp struct {
-	User newUser `json:"user"`
+type RegisterResp struct {
+	User User `json:"user"`
 }
 
 // Login
-type loginReq struct {
+type LoginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-type loginResp struct {
+type LoginResp struct {
 	Token string `json:"token"`
 }
 
 // DummyLogin
-type dummyLoginReq struct {
+type DummyLoginReq struct {
 	Role string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type dummyLoginResp struct {
+type DummyLoginResp struct {
 	Token string `json:"token"`
 }
