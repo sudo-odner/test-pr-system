@@ -12,6 +12,10 @@ var (
 	ErrIncorrectPassword  = errors.New("Incorrect password")
 	ErrInvalidCredentials = errors.New("Invalid credentials")
 
+	ErrInvalidParameters = errors.New("Invalid parameters")
+
+	ErrSlotInPast = errors.New("slot in past")
+
 	// User errors
 	ErrUserAlreadyExists = errors.New("user already exists")
 	ErrUserNotFound      = errors.New("user not found")
