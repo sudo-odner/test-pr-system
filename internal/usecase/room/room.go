@@ -15,7 +15,6 @@ import (
 type RoomRepository interface {
 	CreateRoom(ctx context.Context, newRoom domain.CreateRoom) (*domain.Room, error)
 	GetAllRooms(ctx context.Context) ([]domain.Room, error)
-	GetRoomByID(ctx context.Context, id uuid.UUID) (*domain.Room, error)
 
 	CreateSchedule(ctx context.Context, s domain.CreateSchedule) (*domain.Schedule, error)
 	GetScheduleByRoomID(ctx context.Context, roomID uuid.UUID) (*domain.Schedule, error)
