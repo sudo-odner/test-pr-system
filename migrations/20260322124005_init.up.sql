@@ -46,3 +46,9 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_active_booking ON bookings(slot_id) WHERE (status = 'active');
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings(user_id);
+
+INSERT INTO users (id, email, role, password_hash)
+VALUES
+('00000000-0000-0000-0000-000000000001', 'admin@test.com', 'admin', 'dummy_hash'),
+('00000000-0000-0000-0000-000000000002', 'user@test.com', 'user', 'dummy_hash')
+ON CONFLICT (id) DO NOTHING;
