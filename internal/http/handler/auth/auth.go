@@ -31,9 +31,20 @@ func New(log *zap.Logger, authUsecase AuthUsecase) *AuthHandler {
 	}
 }
 
+// Login godoc
+// @Summary Авторизация по email и паролю
+// @Description Авторизует пользователя по email и паролю, возвращает JWT. Доступен без авторизации.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body LoginRequest true "Данные для входа"
+// @Success 200 {object} LoginResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /login [post]
 func (h *AuthHandler) Login() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req LoginReq
+		var req LoginRequest
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			h.log.Debug("invalid JSON", zap.Error(err))
@@ -50,7 +61,8 @@ func (h *AuthHandler) Login() http.HandlerFunc {
 		if err != nil {
 			if errors.Is(err, domain.ErrInvalidCredentials) {
 				h.log.Debug("invalid credentials")
-				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+				handler.RenderError(w, r, http.StatusUnauthorized, handler.CodeInvalidRequest, "invalid request")
+				return
 			}
 			if errors.Is(err, domain.ErrUserNotFound) {
 				h.log.Info("user not found")
@@ -63,15 +75,26 @@ func (h *AuthHandler) Login() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, LoginResp{
+		render.JSON(w, r, LoginResponse{
 			Token: token,
 		})
 	}
 }
 
+// Register godoc
+// @Summary Регистрация пользователя
+// @Description Создаёт нового пользователя и возвращает его данные. Доступен без авторизации.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body RegisterRequest true "Данные для регистрации"
+// @Success 201 {object} RegisterResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /register [post]
 func (h *AuthHandler) Register() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req RegisterReq
+		var req RegisterRequest
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			h.log.Debug("invalid JSON", zap.Error(err))
@@ -101,7 +124,7 @@ func (h *AuthHandler) Register() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusCreated)
-		render.JSON(w, r, RegisterResp{
+		render.JSON(w, r, RegisterResponse{
 			User: User{
 				ID:        user.ID.String(),
 				Email:     user.Email,
@@ -112,9 +135,20 @@ func (h *AuthHandler) Register() http.HandlerFunc {
 	}
 }
 
+// DummyLogin godoc
+// @Summary Получить тестовый JWT по роли
+// @Description Выдаёт тестовый JWT для указанной роли (admin / user). Доступен без авторизации.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body DummyLoginRequest true "Роль пользователя"
+// @Success 200 {object} DummyLoginResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /dummyLogin [post]
 func (h *AuthHandler) DummyLogin() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req DummyLoginReq
+		var req DummyLoginRequest
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			h.log.Debug("invalid JSON", zap.Error(err))
@@ -132,6 +166,7 @@ func (h *AuthHandler) DummyLogin() http.HandlerFunc {
 			if errors.Is(err, domain.ErrInvalidCredentials) {
 				h.log.Debug("invalid credentials")
 				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+				return
 			}
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
@@ -139,7 +174,7 @@ func (h *AuthHandler) DummyLogin() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, DummyLoginResp{
+		render.JSON(w, r, DummyLoginResponse{
 			Token: token,
 		})
 	}

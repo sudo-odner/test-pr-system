@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	_ "github.com/avito-internships/test-backend-1-sudo-odner/docs"
 	serverHttp "github.com/avito-internships/test-backend-1-sudo-odner/internal/app/server_http"
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
 	authHandler "github.com/avito-internships/test-backend-1-sudo-odner/internal/http/handler/auth"
@@ -16,6 +17,7 @@ import (
 	bookingUsecase "github.com/avito-internships/test-backend-1-sudo-odner/internal/usecase/booking"
 	roomUsecase "github.com/avito-internships/test-backend-1-sudo-odner/internal/usecase/room"
 	"github.com/go-chi/chi/v5"
+	httpSwagger "github.com/swaggo/http-swagger"
 	"go.uber.org/zap"
 )
 
@@ -24,6 +26,15 @@ type App struct {
 	log        *zap.Logger
 	serverHttp serverHttp.ServerHttp
 }
+
+// @title        Room Booking API
+// @version      1.0
+// @description  Сервис бронирования переговорок
+
+// @securityDefinitions.apikey Bearer
+// @in header
+// @name Authorization
+// @description Сначала "Bearer <token>"
 
 func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 	const op = "app.New"
@@ -45,6 +56,8 @@ func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 	bookingH := bookingHandler.New(log, bookingUC)
 
 	router := chi.NewRouter().With(logMW)
+	router.Get("/swagger/*", httpSwagger.WrapHandler)
+
 	router.Route("/", func(r chi.Router) {
 		r.Get("/_info", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
@@ -76,6 +89,10 @@ func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 		log:        log,
 		serverHttp: *serverHttp.New(&cfg.ServerHttpConfig, router),
 	}, nil
+}
+
+func (a *App) Router() http.Handler {
+	return a.serverHttp.Server.Handler
 }
 
 func (a *App) Run(ctx context.Context) error {

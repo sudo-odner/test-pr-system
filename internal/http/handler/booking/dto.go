@@ -5,16 +5,16 @@ type Booking struct {
 	SlotID         string `json:"slotId"`
 	UserID         string `json:"userId"`
 	Status         string `json:"status"`
-	ConferenceLink string `json:"conferenceLink"`
-	CreatedAt      string `json:"createdAt"`
+	ConferenceLink string `json:"conferenceLink,omitempty"`
+	CreatedAt      string `json:"createdAt,omitempty"`
 }
 
-type BookingsCreateReq struct {
-	SlotID               string `json:"slotId"`
-	CreateConferenceLink bool   `json:"createConferenceLink"`
+type CreateBookingRequest struct {
+	SlotID               string `json:"slotId" validate:"required,uuid"`
+	CreateConferenceLink bool   `json:"createConferenceLink,omitempty"`
 }
 
-type BookingsCreateResp struct {
+type CreateBookingResponse struct {
 	Booking Booking `json:"booking"`
 }
 
@@ -24,15 +24,15 @@ type Pagination struct {
 	Total    int `json:"total"`
 }
 
-type BookingsListResp struct {
+type ListBookingsResponse struct {
 	Bookings   []Booking  `json:"bookings"`
 	Pagination Pagination `json:"pagination"`
 }
 
-type bookingsMyResp struct {
+type MyBookingsResponse struct {
 	Bookings []Booking `json:"bookings"`
 }
 
-type bookingsIDCancelResp struct {
+type CancelBookingResponse struct {
 	Booking Booking `json:"booking"`
 }

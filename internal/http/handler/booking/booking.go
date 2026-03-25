@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -35,6 +36,22 @@ func New(log *zap.Logger, bookingUC BookingUsecase) *BookingHandler {
 	}
 }
 
+// BookingsCreate godoc
+// @Summary Создать бронь на слот (только user).
+// @Description Доступно только роли user. Администратор не может создавать брони (403). `userId` берётся из JWT-токена, а не из тела запроса. Если временной слот находится в прошлом (start < now), возвращается 400 (INVALID_REQUEST).
+// @Tags Bookings
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body CreateBookingRequest true "Данные для бронирования"
+// @Success 201 {object} CreateBookingResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 404 {object} handler.ErrorResponse
+// @Failure 409 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /bookings/create [post]
 func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
@@ -49,7 +66,7 @@ func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 			return
 		}
 
-		var req BookingsCreateReq
+		var req CreateBookingRequest
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			h.log.Debug("invalid JSON", zap.Error(err))
@@ -65,13 +82,14 @@ func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 		if err != nil {
 			h.log.Debug("faild parce uuid", zap.Error(err))
 			handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+			return
 		}
 
 		booking, err := h.bookingUC.CreateBooking(r.Context(), slotID, authInfo.UserID, req.CreateConferenceLink)
 		if err != nil {
 			if errors.Is(err, domain.ErrSlotAlreadyBooked) {
 				h.log.Debug("slot is already booking")
-				handler.RenderError(w, r, http.StatusIMUsed, handler.CodeSlotAlreadyBooked, "slot is already booked")
+				handler.RenderError(w, r, http.StatusConflict, handler.CodeSlotAlreadyBooked, "slot is already booked")
 				return
 			}
 			if errors.Is(err, domain.ErrSlotNotFound) {
@@ -81,7 +99,8 @@ func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 			}
 			if errors.Is(err, domain.ErrSlotInPast) {
 				h.log.Debug("slot in past")
-				handler.RenderError(w, r, http.StatusNotFound, handler.CodeInvalidRequest, "invalid request")
+				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+				return
 			}
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
@@ -89,7 +108,7 @@ func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusCreated)
-		render.JSON(w, r, BookingsCreateResp{
+		render.JSON(w, r, CreateBookingResponse{
 			Booking: Booking{
 				ID:             booking.ID.String(),
 				SlotID:         booking.SlotID.String(),
@@ -102,6 +121,20 @@ func (h *BookingHandler) BookingsCreate() http.HandlerFunc {
 	}
 }
 
+// BookingsList godoc
+// @Summary Список всех броней с пагинацией (только admin)
+// @Description Доступно только роли admin. Поддерживает пагинацию через параметры `page` и `pageSize`. Оба параметра опциональны; значения по умолчанию: `page=1`, `pageSize=20`. Максимальное значение `pageSize` — 100.
+// @Tags Bookings
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Номер страницы (начиная с 1). По умолчанию 1." default(1)
+// @Param pageSize query int false "Количество записей на странице. По умолчанию 20, максимум 100." default(20)
+// @Success 200 {object} ListBookingsResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /bookings/list [get]
 func (h *BookingHandler) BookingsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
@@ -143,6 +176,7 @@ func (h *BookingHandler) BookingsList() http.HandlerFunc {
 			if errors.Is(err, domain.ErrInvalidParameters) {
 				h.log.Debug("invalid query param", zap.Error(err))
 				handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+				return
 			}
 			h.log.Debug("internal error", zap.Error(err))
 			handler.RenderError(w, r, http.StatusInternalServerError, handler.CodeInternalError, "internal server error")
@@ -161,7 +195,7 @@ func (h *BookingHandler) BookingsList() http.HandlerFunc {
 			})
 		}
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, BookingsListResp{
+		render.JSON(w, r, ListBookingsResponse{
 			Bookings: bookings,
 			Pagination: Pagination{
 				Page:     pg.Page,
@@ -172,9 +206,22 @@ func (h *BookingHandler) BookingsList() http.HandlerFunc {
 	}
 }
 
+// BookingsMy godoc
+// @Summary Список броней текущего пользователя (только user)
+// @Description Доступно только роли user. Возвращает брони пользователя, чей `user_id` содержится в JWT-токене. Возвращаются только брони на будущие слоты (start >= now); брони на уже прошедшие слоты в ответ не включаются.
+// @Tags Bookings
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} MyBookingsResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /bookings/my [get]
 func (h *BookingHandler) BookingsMy() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
+		fmt.Println(authInfo)
+
 		if !ok {
 			h.log.Debug("can't get auth form context")
 			handler.RenderError(w, r, http.StatusUnauthorized, handler.CodeInvalidRequest, "invalid request")
@@ -205,12 +252,25 @@ func (h *BookingHandler) BookingsMy() http.HandlerFunc {
 			})
 		}
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, bookingsMyResp{
+		render.JSON(w, r, MyBookingsResponse{
 			Bookings: bookings,
 		})
 	}
 }
 
+// BookingsIDCancel godoc
+// @Summary Отменить бронь (только своя бронь, только user)
+// @Description Доступно только роли user. Пользователь может отменить только свою бронь. Операция **идемпотентна**: повторный вызов на уже отменённой брони не является ошибкой и возвращает 200 с актуальным состоянием брони (status: cancelled). При попытке отменить чужую бронь — 403. При отсутствии брони с указанным ID — 404.
+// @Tags Bookings
+// @Security BearerAuth
+// @Produce json
+// @Param bookingId path string true "Идентификатор брони" format(uuid)
+// @Success 200 {object} CancelBookingResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 404 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /bookings/{bookingId}/cancel [post]
 func (h *BookingHandler) BookingsIDCancel() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
@@ -235,6 +295,7 @@ func (h *BookingHandler) BookingsIDCancel() http.HandlerFunc {
 		if err != nil {
 			h.log.Debug("faild parce uuid", zap.Error(err))
 			handler.RenderError(w, r, http.StatusBadRequest, handler.CodeInvalidRequest, "invalid request")
+			return
 		}
 
 		b, err := h.bookingUC.CancelBooking(r.Context(), authInfo.UserID, bookingID)
@@ -255,7 +316,7 @@ func (h *BookingHandler) BookingsIDCancel() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, bookingsIDCancelResp{
+		render.JSON(w, r, CancelBookingResponse{
 			Booking: Booking{
 				ID:             b.ID.String(),
 				SlotID:         b.SlotID.String(),

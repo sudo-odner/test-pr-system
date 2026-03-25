@@ -7,32 +7,29 @@ type User struct {
 	CreatedAt string `json:"createdAt"`
 }
 
-// Register
-type RegisterReq struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+type RegisterRequest struct {
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
 	Role     string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type RegisterResp struct {
+type RegisterResponse struct {
 	User User `json:"user"`
 }
 
-// Login
-type LoginReq struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+type LoginRequest struct {
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
 }
 
-type LoginResp struct {
+type LoginResponse struct {
 	Token string `json:"token"`
 }
 
-// DummyLogin
-type DummyLoginReq struct {
+type DummyLoginRequest struct {
 	Role string `json:"role" validate:"required,oneof=user admin"`
 }
 
-type DummyLoginResp struct {
+type DummyLoginResponse struct {
 	Token string `json:"token"`
 }

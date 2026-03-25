@@ -13,6 +13,15 @@ import (
 	"go.uber.org/zap"
 )
 
+// @title        Room Booking API
+// @version      1.0
+// @description  Сервис бронирования переговорок
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Сначала "Bearer <token>"
+
 func main() {
 	cfg := config.MustLoad()
 

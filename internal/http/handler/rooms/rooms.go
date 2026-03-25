@@ -35,6 +35,15 @@ func New(log *zap.Logger, roomsUC RoomsUsecase) *RoomsHandler {
 	}
 }
 
+// RoomsList godoc
+// @Summary Список переговорок (admin и user)
+// @Tags Rooms
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} ListRoomsResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /rooms/list [get]
 func (h *RoomsHandler) RoomsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ros, err := h.roomsUC.GetAllRooms(r.Context())
@@ -56,12 +65,25 @@ func (h *RoomsHandler) RoomsList() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, RoomsListResp{
+		render.JSON(w, r, ListRoomsResponse{
 			Rooms: rooms,
 		})
 	}
 }
 
+// RoomsCreate godoc
+// @Summary Создать переговорку (только admin)
+// @Tags Rooms
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param request body CreateRoomRequest true "Данные переговорки"
+// @Success 201 {object} CreateRoomResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /rooms/create [post]
 func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
@@ -75,7 +97,7 @@ func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 			handler.RenderError(w, r, http.StatusForbidden, handler.CodeInvalidRequest, "invalid request")
 			return
 		}
-		var req RoomsCreateReq
+		var req CreateRoomRequest
 
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			h.log.Debug("invalid JSON", zap.Error(err))
@@ -100,7 +122,7 @@ func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 		}
 
 		render.Status(r, http.StatusCreated)
-		render.JSON(w, r, RoomsCreateResp{
+		render.JSON(w, r, CreateRoomResponse{
 			Room: Room{
 				ID:          room.ID.String(),
 				Name:        room.Name,
@@ -112,6 +134,23 @@ func (h *RoomsHandler) RoomsCreate() http.HandlerFunc {
 	}
 }
 
+// RoomsScheduleCreate godoc
+// @Summary Создать расписание переговорки (только admin, только один раз). Длительность слота 30 мин. После создания расписание изменить нельзя.
+// @Description Доступно только роли admin. Расписание можно создать только один раз для каждой переговорки. Поле `daysOfWeek` должно содержать значения от 1 до 7 (1=Пн, 7=Вс).
+// @Tags Schedules
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param roomId path string true "Идентификатор переговорки" format(uuid)
+// @Param request body Schedule true "Данные расписания"
+// @Success 201 {object} CreateScheduleResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 403 {object} handler.ErrorResponse
+// @Failure 404 {object} handler.ErrorResponse
+// @Failure 409 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /rooms/{roomId}/schedule/create [post]
 func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authInfo, ok := domain.AuthFromContext(r.Context())
@@ -187,7 +226,7 @@ func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 			return
 		}
 		render.Status(r, http.StatusCreated)
-		render.JSON(w, r, RoomsScheduleCreateResp{
+		render.JSON(w, r, CreateScheduleResponse{
 			Schedule: Schedule{
 				ID:         schedule.ID.String(),
 				RoomID:     schedule.RoomID.String(),
@@ -199,6 +238,20 @@ func (h *RoomsHandler) RoomsScheduleCreate() http.HandlerFunc {
 	}
 }
 
+// RoomsSlotsList godoc
+// @Summary Список доступных для бронирования слотов по переговорке и дате (admin и user). Наиболее нагруженный эндпоинт.
+// @Description Возвращает слоты, не занятые активной бронью, для указанной переговорки на указанную дату. Все даты и время передаются и возвращаются в UTC. Параметр `date` является обязательным; при его отсутствии возвращается 400. Если у переговорки нет расписания — возвращается пустой список (переговорка считается всегда недоступной).
+// @Tags Slots
+// @Security BearerAuth
+// @Produce json
+// @Param roomId path string true "Идентификатор переговорки" format(uuid)
+// @Param date query string true "Дата в формате ISO 8601 (например: 2024-06-10). Обязательный параметр; при отсутствии — 400." format(date)
+// @Success 200 {object} ListSlotsResponse
+// @Failure 400 {object} handler.ErrorResponse
+// @Failure 401 {object} handler.ErrorResponse
+// @Failure 404 {object} handler.ErrorResponse
+// @Failure 500 {object} handler.InternalErrorResponse
+// @Router /rooms/{roomId}/slots/list [get]
 func (h *RoomsHandler) RoomsSlotsList() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		queryDateSrt := r.URL.Query().Get("date")
@@ -249,7 +302,7 @@ func (h *RoomsHandler) RoomsSlotsList() http.HandlerFunc {
 			})
 		}
 		render.Status(r, http.StatusOK)
-		render.JSON(w, r, RoomsSlotsListResp{
+		render.JSON(w, r, ListSlotsResponse{
 			Slots: slots,
 		})
 	}
