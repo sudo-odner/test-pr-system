@@ -14,5 +14,5 @@ http_server:
   idle_timeout: 60s
 
 jwt:
-  access_token_ttl: 15m
+  access_token_ttl:43200m
   refresh_token_ttl: 43200m
