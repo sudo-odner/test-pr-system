@@ -24,7 +24,7 @@ import (
 type App struct {
 	cfg        *config.Config
 	log        *zap.Logger
-	serverHttp serverHttp.ServerHttp
+	serverHttp serverHttp.ServerHTTP
 }
 
 // @title        Room Booking API
@@ -87,7 +87,7 @@ func New(cfg *config.Config, log *zap.Logger) (*App, error) {
 	return &App{
 		cfg:        cfg,
 		log:        log,
-		serverHttp: *serverHttp.New(&cfg.ServerHttpConfig, router),
+		serverHttp: *serverHttp.New(&cfg.ServerHTTPConfig, router),
 	}, nil
 }
 

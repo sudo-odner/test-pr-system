@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestServerHttp_Create(t *testing.T) {
-	cfg := &config.ServerHttpConfig{
+func TestServerHTTP_Create(t *testing.T) {
+	cfg := &config.ServerHTTPConfig{
 		Host: "localhost",
 		Port: "8080",
 	}

@@ -17,7 +17,7 @@ func TestLoggerMiddleware(t *testing.T) {
 		w.Write([]byte("ok"))
 	})
 
-	t.Run("expectes status", func(t *testing.T) {
+	t.Run("expects status", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		w := httptest.NewRecorder()
 

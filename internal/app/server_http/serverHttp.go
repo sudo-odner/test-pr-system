@@ -9,12 +9,12 @@ import (
 	"github.com/avito-internships/test-backend-1-sudo-odner/internal/config"
 )
 
-type ServerHttp struct {
+type ServerHTTP struct {
 	Server *http.Server
 }
 
-func New(cfg *config.ServerHttpConfig, handler http.Handler) *ServerHttp {
-	return &ServerHttp{
+func New(cfg *config.ServerHTTPConfig, handler http.Handler) *ServerHTTP {
+	return &ServerHTTP{
 		Server: &http.Server{
 			Addr:        cfg.Addr(),
 			Handler:     handler,
@@ -24,11 +24,11 @@ func New(cfg *config.ServerHttpConfig, handler http.Handler) *ServerHttp {
 	}
 }
 
-func (sh *ServerHttp) Addr() string {
+func (sh *ServerHTTP) Addr() string {
 	return sh.Server.Addr
 }
 
-func (sh *ServerHttp) Run() error {
+func (sh *ServerHTTP) Run() error {
 	const op = "app.serverHttp.Run"
 	if err := sh.Server.ListenAndServe(); err != nil {
 		if errors.Is(err, http.ErrServerClosed) {
@@ -39,7 +39,7 @@ func (sh *ServerHttp) Run() error {
 	return nil
 }
 
-func (sh *ServerHttp) Stop(ctx context.Context) error {
+func (sh *ServerHTTP) Stop(ctx context.Context) error {
 	const op = "app.serverHttp.Stop"
 	if err := sh.Server.Shutdown(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)

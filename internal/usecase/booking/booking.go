@@ -50,9 +50,8 @@ func (u *BookingUsecase) CreateBooking(ctx context.Context, slotID, userID uuid.
 		return nil, fmt.Errorf("%s: slot is in the past: %w", op, domain.ErrSlotInPast)
 	}
 
-	var confLink string
-	// TODO: Write service get conferenceLink
-	confLink = "no used"
+	// TODO: Writer service
+	var confLink = "no used"
 
 	booking, err := u.bookingR.CreateBooking(ctx, domain.CreateBooking{
 		SlotID:         slotID,

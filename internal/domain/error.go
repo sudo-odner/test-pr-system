@@ -4,15 +4,15 @@ import "errors"
 
 var (
 	// JWT errors
-	ErrInvalidToken = errors.New("Invalid token")
-	ErrTokenExpired = errors.New("Expired token")
+	ErrInvalidToken = errors.New("invalid token")
+	ErrTokenExpired = errors.New("expired token")
 
-	ErrNoAccess           = errors.New("No access")
-	ErrInvalidRole        = errors.New("Invalid role")
-	ErrIncorrectPassword  = errors.New("Incorrect password")
-	ErrInvalidCredentials = errors.New("Invalid credentials")
+	ErrNoAccess           = errors.New("no access")
+	ErrInvalidRole        = errors.New("invalid role")
+	ErrIncorrectPassword  = errors.New("incorrect password")
+	ErrInvalidCredentials = errors.New("invalid credentials")
 
-	ErrInvalidParameters = errors.New("Invalid parameters")
+	ErrInvalidParameters = errors.New("invalid parameters")
 
 	ErrSlotInPast = errors.New("slot in past")
 

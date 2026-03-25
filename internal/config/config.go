@@ -13,7 +13,7 @@ import (
 type Config struct {
 	Env              string           `yaml:"env" env:"ENV" env-required:"true"`
 	PostgreConfig    PostgreConfig    `yaml:"psql"`
-	ServerHttpConfig ServerHttpConfig `yaml:"http_server"`
+	ServerHTTPConfig ServerHTTPConfig `yaml:"http_server"`
 	TokenConfig      TokenConfig      `yaml:"jwt"`
 }
 
@@ -38,14 +38,14 @@ func (c *PostgreConfig) DSN() string {
 	)
 }
 
-type ServerHttpConfig struct {
+type ServerHTTPConfig struct {
 	Host        string        `yaml:"host" env:"SH_HOST" env-default:"localhost"`
 	Port        string        `yaml:"port" env:"SH_PORT" env-default:"8080"`
 	Timeout     time.Duration `yaml:"timeout" env:"SH_TIMEOUT" env-default:"10s"`
 	IdleTimeout time.Duration `yaml:"idle_timeout" env:"SH_IDLE_TIMEOUT" env-default:"60s"`
 }
 
-func (c *ServerHttpConfig) Addr() string {
+func (c *ServerHTTPConfig) Addr() string {
 	return fmt.Sprintf("%s:%s", c.Host, c.Port)
 }
 

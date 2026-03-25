@@ -20,7 +20,7 @@ func TestConfig_DSN(t *testing.T) {
 }
 
 func TestConfig_Addr(t *testing.T) {
-	cfg := ServerHttpConfig{
+	cfg := ServerHTTPConfig{
 		Host: "localhost",
 		Port: "8080",
 	}
