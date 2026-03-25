@@ -20,7 +20,7 @@ type Config struct {
 type PostgreConfig struct {
 	Host     string `yaml:"host" env:"PG_HOST" env-default:"localhost"`
 	Port     string `yaml:"port" env:"PG_PORT" env-default:"5432"`
-	DBName   string `yaml:"dbname" env:"PG_DB_NAME" env-default:"db_booking_room"`
+	DBName   string `yaml:"dbname" env:"PG_NAME" env-default:"db_booking_room"`
 	SSLMode  string `yaml:"sslmode" env:"PG_SSLMODE" env-default:"disable"`
 	User     string `yaml:"user" env:"PG_USER" env-default:"db_booking_room_user"`
 	Password string `env:"PG_PASSWORD"`
@@ -50,7 +50,7 @@ func (c *ServerHttpConfig) Addr() string {
 }
 
 type TokenConfig struct {
-	AccessTokenTTL  time.Duration `yaml:"access_token_ttl" env-default:"15m"`
+	AccessTokenTTL  time.Duration `yaml:"access_token_ttl" env-default:"43200m"`
 	RefreshTokenTTL time.Duration `yaml:"refresh_token_ttl" env-default:"43200m"`
 	AccessSecret    []byte        `env:"ACCESS_SECRET" env-default:"secret"`
 	RefreshSecret   []byte        `env:"REFRESH_SECRET" env-default:"secret"`
