@@ -121,12 +121,10 @@ func TestRoomsHandler_RoomsScheduleCreate(t *testing.T) {
 		})
 		req := httptest.NewRequest(http.MethodPost, "/rooms/"+roomID.String()+"/schedule/create", bytes.NewReader(reqBody))
 
-		// Add chi context
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("roomId", roomID.String())
 		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 
-		// Add auth info
 		ctx := domain.ContextWithAuth(req.Context(), domain.AuthInfo{UserID: uuid.New(), Role: domain.AdminType})
 		req = req.WithContext(ctx)
 
@@ -198,7 +196,6 @@ func TestRoomsHandler_RoomsSlotsList(t *testing.T) {
 		roomID := uuid.New()
 		req := httptest.NewRequest(http.MethodGet, "/rooms/"+roomID.String()+"/slots/list?date=2024-06-10", nil)
 
-		// Add chi context
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("roomId", roomID.String())
 		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
