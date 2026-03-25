@@ -91,7 +91,7 @@ func ValidateAccessToken(cfg config.TokenConfig, accessToken string) (*Claim, er
 		if errors.Is(err, jwt.ErrTokenExpired) {
 			return nil, domain.ErrTokenExpired
 		}
-		return &claim, fmt.Errorf("%w: %w", domain.ErrInvalidToken, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrInvalidToken, err)
 	}
 
 	if !token.Valid || claim.TokenType != expectedType {
