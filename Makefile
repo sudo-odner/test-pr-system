@@ -1,4 +1,4 @@
-.PHONY: up down restart test cover seed lint
+.PHONY: up down restart test loadtest cover seed lint
 
 include .env
 export
@@ -13,6 +13,9 @@ restart: down up
 
 test:
 	go test -v ./...
+
+loadtest:
+	k6 run ./loadtest/*
 
 cover:
 	go test -coverpkg=./internal/... -coverprofile=coverage.out ./internal/... ./tests/...
