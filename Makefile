@@ -1,8 +1,5 @@
 .PHONY: up down restart test loadtest cover seed lint
 
-include .env
-export
-
 up:
 	docker-compose up app postgres migrator -d --build
 
@@ -15,7 +12,7 @@ test:
 	go test -v ./...
 
 loadtest:
-	k6 run ./loadtest/*
+	k6 run ./loadtest/main.js
 
 cover:
 	go test -coverpkg=./internal/... -coverprofile=coverage.out ./internal/... ./tests/...
