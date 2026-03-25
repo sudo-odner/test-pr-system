@@ -2,29 +2,82 @@ version: "3.9"
 
 services:
   app:
+    container_name: booking_room_app
     build:
       context: .
       dockerfile: build/Dockerfile
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
-      CONFIG_PATH: ${CONFIG_PATH:-./config/local.yaml}
-      DB_PASSWORD: ${PG_PASSWORD:-db_booking_room_sectet}
+      CONFIG_PATH: ${CONFIG_PATH:-./config/docker.yaml}
+      SH_PORT: ${SH_PORT:-8080}
+
+      PG_HOST: postgres
+      PG_PORT: ${PG_PORT:-5432}
+      PG_NAME: ${PG_NAME:-db_booking_room}
+      PG_USER: ${PG_USER:-db_booking_room_user}
+      PG_PASSWORD: ${PG_PASSWORD:-db_booking_room_secret}
+      PG_SSLMODE: ${PG_SSLMODE:-disable}
+
       JWT_SECRET: ${JWT_SECRET:-jwt_secret}
 
   postgres:
     image: postgres:15
-    container_name: db_booking_room
+    container_name: booking_room_postgres
     environment:
-      POSTGRES_USER: db_booking_room_user
-      POSTGRES_PASSWORD: ${PG_PASSWORD:-db_booking_room_sectet}
-      POSTGRES_DB: db_booking_room
+      POSTGRES_DB: ${PG_NAME:-db_booking_room}
+      POSTGRES_USER: ${PG_USER:-db_booking_room_user}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-db_booking_room_secret}
     ports:
       - "5432:5432"
-    volumes:
-      - db_booking_room_data:/var/lib/postgresql/data
+    tmpfs:
+          - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-db_booking_room_user} -d ${PG_NAME:-db_booking_room}"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
 
-volumes:
-  db_booking_room_data:
+  migrator:
+    image: migrate/migrate
+    container_name: booking_room_migrator
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations
+    environment:
+      PG_HOST: ${PG_HOST:-postgres}
+      PG_PORT: ${PG_PORT:-5432}
+      PG_USER: ${PG_USER:-db_booking_room_user}
+      PG_PASSWORD: ${PG_PASSWORD:-db_booking_room_secret}
+      PG_NAME: ${PG_NAME:-db_booking_room}
+    command:
+      - -path=/migrations
+      - -database=postgres://${PG_USER:-db_booking_room_user}:${PG_PASSWORD:-db_booking_room_secret}@${PG_HOST:-postgres}:${PG_PORT:-5432}/${PG_NAME:-db_booking_room}?sslmode=disable
+      - up
+
+  seed:
+    image: postgres:15
+    container_name: booking_room_seed
+    depends_on:
+      - postgres
+    environment:
+      PGHOST: ${PG_HOST:-postgres}
+      PGPORT: ${PG_PORT:-5432}
+      PGUSER: ${PG_USER:-db_booking_room_user}
+      PGPASSWORD: ${PG_PASSWORD:-db_booking_room_secret}
+      PGDATABASE: ${PG_NAME:-db_booking_room}
+    volumes:
+      - ./migrations/seed.sql:/seed.sql
+    command:
+      - psql
+      - -U
+      - ${PG_USER:-db_booking_room_user}
+      - -d
+      - ${PG_NAME:-db_booking_room}
+      - -f
+      - /seed.sql

@@ -9,5 +9,5 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o main cmd/booking_room/main
 FROM alpine:latest
 WORKDIR /root/
 COPY --from=builder /app/main .
-COPY --from=builder /app/config/local.yaml ./config/
+COPY --from=builder /app/config ./config
 CMD ["./main"]

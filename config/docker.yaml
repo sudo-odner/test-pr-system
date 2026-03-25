@@ -2,17 +2,17 @@ env: "dev"
 
 psql:
   host: "postgres"
-  port: "5432"
+  port: 5432
   user: "db_booking_room_user"
   dbname: "db_booking_room"
   sslmode: "disable"
 
 http_server:
-  host: "localhost"
-  port: "8080"
+  host: "0.0.0.0"
+  port: 8080
   timeout: 10s
   idle_timeout: 60s
 
 jwt:
-  access_token_ttl:43200m
+  access_token_ttl: 43200m
   refresh_token_ttl: 43200m
