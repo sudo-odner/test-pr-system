@@ -57,9 +57,7 @@ type TokenConfig struct {
 }
 
 func MustLoad() *Config {
-	if err := godotenv.Load(); err != nil {
-		log.Fatalf("faild load .env file: %s", err.Error())
-	}
+	_ = godotenv.Load()
 
 	configPath := os.Getenv("CONFIG_PATH")
 	if configPath == "" {
