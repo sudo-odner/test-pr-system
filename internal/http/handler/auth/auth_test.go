@@ -68,6 +68,42 @@ func TestAuthHandler_Login(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, w.Code)
 	})
 
+	t.Run("validation failed", func(t *testing.T) {
+		reqBody, _ := json.Marshal(LoginRequest{Email: "invalid", Password: ""})
+		req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(reqBody))
+		w := httptest.NewRecorder()
+
+		h.Login()(w, req)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("invalid credentials", func(t *testing.T) {
+		reqBody, _ := json.Marshal(LoginRequest{Email: "test@test.com", Password: "password"})
+		req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(reqBody))
+		w := httptest.NewRecorder()
+
+		uc.On("Login", mock.Anything, "test@test.com", "password").Return("", domain.ErrInvalidCredentials).Once()
+
+		h.Login()(w, req)
+
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		uc.AssertExpectations(t)
+	})
+
+	t.Run("user not found", func(t *testing.T) {
+		reqBody, _ := json.Marshal(LoginRequest{Email: "test@test.com", Password: "password"})
+		req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(reqBody))
+		w := httptest.NewRecorder()
+
+		uc.On("Login", mock.Anything, "test@test.com", "password").Return("", domain.ErrUserNotFound).Once()
+
+		h.Login()(w, req)
+
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		uc.AssertExpectations(t)
+	})
+
 	t.Run("internal error", func(t *testing.T) {
 		reqBody, _ := json.Marshal(LoginRequest{Email: "test@test.com", Password: "password"})
 		req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(reqBody))
@@ -104,6 +140,16 @@ func TestAuthHandler_Register(t *testing.T) {
 
 	t.Run("invalid JSON", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/register", bytes.NewReader([]byte("invalid")))
+		w := httptest.NewRecorder()
+
+		h.Register()(w, req)
+		assert.Equal(t, w.Code, http.StatusBadRequest)
+		uc.AssertExpectations(t)
+	})
+
+	t.Run("validation failed", func(t *testing.T) {
+		reqBody, _ := json.Marshal(RegisterRequest{Email: "invalid", Password: "", Role: "invalid"})
+		req := httptest.NewRequest(http.MethodPost, "/register", bytes.NewReader(reqBody))
 		w := httptest.NewRecorder()
 
 		h.Register()(w, req)
@@ -168,6 +214,19 @@ func TestAuthHandler_DummyLogin(t *testing.T) {
 		h.DummyLogin()(w, req)
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("invalid credentials", func(t *testing.T) {
+		reqBody, _ := json.Marshal(DummyLoginRequest{Role: "user"})
+		req := httptest.NewRequest(http.MethodPost, "/dummyLogin", bytes.NewReader(reqBody))
+		w := httptest.NewRecorder()
+
+		uc.On("DummyLogin", mock.Anything, domain.UserType).Return("", domain.ErrInvalidCredentials).Once()
+
+		h.DummyLogin()(w, req)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		uc.AssertExpectations(t)
 	})
 
 	t.Run("invalid JSON", func(t *testing.T) {
