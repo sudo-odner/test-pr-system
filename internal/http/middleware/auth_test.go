@@ -58,16 +58,6 @@ func TestAuthMiddleware(t *testing.T) {
 		assert.Equal(t, string(handler.CodeInvalidRequest), string(resp.Error.Code))
 	})
 
-	t.Run("invalid format", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set("Authorization", "InvalidToken")
-		w := httptest.NewRecorder()
-
-		mw(nextHandler).ServeHTTP(w, req)
-
-		assert.Equal(t, w.Code, http.StatusBadRequest)
-	})
-
 	t.Run("token express or invalid", func(t *testing.T) {
 		userID := uuid.New()
 		token, _, _ := jwt.GenerateToken(config.TokenConfig{

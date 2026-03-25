@@ -38,3 +38,12 @@ func RenderError(w http.ResponseWriter, r *http.Request, status int, errCode Err
 		},
 	})
 }
+
+type ErrorDetailInternal struct {
+	Code    ErrorCode `json:"code" example:"INTERNAL_ERROR"`
+	Message string    `json:"message" example:"internal server error"`
+}
+
+type InternalErrorResponse struct {
+	Error ErrorDetailInternal `json:"error"`
+}

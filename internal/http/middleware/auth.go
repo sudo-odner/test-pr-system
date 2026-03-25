@@ -32,7 +32,7 @@ func AuthMiddleware(cfg config.TokenConfig, log *zap.Logger) func(http.Handler) 
 			parts := strings.Split(authHeader, " ")
 			if len(parts) != 2 || parts[0] != "Bearer" {
 				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusBadRequest)
+				w.WriteHeader(http.StatusUnauthorized)
 				json.NewEncoder(w).Encode(handler.ErrorResponse{
 					Error: handler.ErrorDetail{
 						Code:    handler.CodeInvalidRequest,
